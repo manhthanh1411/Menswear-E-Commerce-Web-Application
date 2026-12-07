@@ -1,0 +1,119 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="fa-solid fa-shirt text-primary me-2"></i>QUẢN LÝ SẢN PHẨM & BIẾN THỂ</h3>
+        <p class="text-muted small mb-0">Danh sách các mẫu thời trang nam trong hệ thống • Cho phép chỉnh sửa thông tin và bật/tắt hiển thị</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/admin/categories" class="btn btn-outline-dark btn-sm">
+            <i class="fa-solid fa-folder me-1"></i> Quản lý Danh mục
+        </a>
+        <a href="/admin/product/add" class="btn btn-warning btn-sm fw-bold">
+            <i class="fa-solid fa-plus me-1"></i> Thêm sản phẩm mới
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="mb-3" style="max-width: 360px;">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            <input type="search" class="form-control" placeholder="Tìm nhanh tên sản phẩm, danh mục..." oninput="filterAdminTable(this)">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th>Ảnh</th>
+                    <th>Mã SP</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th>Phom dáng</th>
+                    <th>Khoảng giá</th>
+                    <th>Tồn kho</th>
+                    <th>Trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% products.forEach(p => { %>
+                    <tr class="<%= p.isAvailable === 0 ? 'table-light opacity-75' : '' %>">
+                        <td style="width: 70px;">
+                            <img src="<%= p.hinhAnhChinh || 'https://images.unsplash.com/photo-1625910513413-7ec532f8fc71?auto=format&fit=crop&w=400&q=80' %>" class="rounded border shadow-sm" style="width: 55px; height: 65px; object-fit: cover;">
+                        </td>
+                        <td><strong>SP#<%= p.maSanPham %></strong></td>
+                        <td>
+                            <strong class="text-dark d-block"><%= p.tenSanPham %></strong>
+                            <small class="text-muted">Màu: <%= p.danhSachMau || 'N/A' %> | Size: <%= p.danhSachSize || 'N/A' %></small>
+                        </td>
+                        <td><%= p.tenDanhMuc %></td>
+                        <td><span class="badge bg-secondary-subtle text-secondary"><%= p.kieuDang %></span></td>
+                        <td class="fw-bold text-danger"><%= new Intl.NumberFormat('vi-VN').format(p.minGia) %>đ</td>
+                        <td>
+                            <span class="badge <%= p.tongTonKho <= 20 ? 'bg-warning text-dark' : 'bg-success' %> px-2 py-1">
+                                <%= p.tongTonKho %> cái
+                            </span>
+                        </td>
+                        <td>
+                            <% if (p.isAvailable === 1) { %>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                    <i class="fa-solid fa-circle-check me-1"></i>Đang bán
+                                </span>
+                            <% } else { %>
+                                <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">
+                                    <i class="fa-solid fa-eye-slash me-1"></i>Đang ẩn
+                                </span>
+                            <% } %>
+                        </td>
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-1">
+                                <!-- NÚT SỬA SẢN PHẨM -->
+                                <a href="/admin/product/edit/<%= p.maSanPham %>" class="btn btn-outline-primary btn-sm py-1 px-2" title="Chỉnh sửa sản phẩm & SKU">
+                                    <i class="fa-solid fa-pen-to-square"></i> Sửa
+                                </a>
+
+                                <!-- NÚT BẬT / TẮT ẨN HIỆN -->
+                                <button type="button" class="btn <%= p.isAvailable === 1 ? 'btn-outline-warning' : 'btn-outline-success' %> btn-sm py-1 px-2" onclick="toggleProduct(<%= p.maSanPham %>, <%= p.isAvailable %>)" title="<%= p.isAvailable === 1 ? 'Tạm ẩn khỏi web' : 'Hiện lại trên web' %>">
+                                    <i class="fa-solid <%= p.isAvailable === 1 ? 'fa-eye-slash' : 'fa-eye' %>"></i>
+                                </button>
+
+                                <!-- NÚT XEM TRÊN WEB -->
+                                <a href="/product/<%= p.maSanPham %>" class="btn btn-outline-dark btn-sm py-1 px-2" target="_blank" title="Xem trên web khách">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function toggleProduct(maSanPham, currentStatus) {
+        const action = currentStatus === 1 ? 'ẨN sản phẩm này khỏi web khách' : 'HIỂN THỊ lại sản phẩm này';
+        if (!confirm(`Bạn có chắc muốn ${action}?`)) return;
+
+        try {
+            const res = await fetch('/api/admin/product/toggle', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maSanPham })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Lỗi: ' + data.message);
+            }
+        } catch (e) {
+            alert('Lỗi kết nối: ' + e.message);
+        }
+    }
+</script>
+
+<%- include('footer') %>

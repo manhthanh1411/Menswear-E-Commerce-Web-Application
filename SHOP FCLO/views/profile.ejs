@@ -1,0 +1,275 @@
+<%- include('partials/header') %>
+
+<div class="container py-4">
+    <div class="row g-4">
+        <!-- CỘT TRÁI: THÔNG TIN TÀI KHOẢN -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 p-4 text-center mb-4">
+                <div class="mx-auto rounded-circle bg-dark text-white d-flex align-items-center justify-content-center fs-2 mb-3 shadow" style="width: 80px; height: 80px;">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <h5 class="fw-bold mb-1" id="profileSidebarName"><%= userInfo.hoTen %></h5>
+                <span class="badge bg-primary-subtle text-primary border px-3 py-1 mb-3"><%= userInfo.vaiTro %></span>
+                <p class="text-muted small mb-1"><i class="fa-solid fa-envelope me-2"></i><%= userInfo.email %></p>
+                <p class="text-muted small mb-1"><i class="fa-solid fa-phone me-2"></i><span id="profileSidebarPhone"><%= userInfo.soDienThoai %></span></p>
+                <p class="text-muted small"><i class="fa-solid fa-location-dot me-2"></i><span id="profileSidebarAddress"><%= userInfo.diaChi || 'Chưa cập nhật' %></span></p>
+                
+                <div class="d-flex justify-content-center gap-2 mt-2">
+                    <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" onclick="document.getElementById('tab-info-btn').click();">
+                        <i class="fa-solid fa-user-pen me-1"></i> Sửa hồ sơ
+                    </button>
+                    <a href="/logout" class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                        <i class="fa-solid fa-arrow-right-from-bracket me-1"></i> Đăng xuất
+                    </a>
+                </div>
+            </div>
+
+            <!-- CHÍNH SÁCH ĐỔI SIZE NHANH -->
+            <div class="card border-0 shadow-sm rounded-4 p-4 bg-light">
+                <h6 class="fw-bold mb-2"><i class="fa-solid fa-rotate text-warning me-2"></i>Chính sách đổi size trong 7 ngày</h6>
+                <p class="text-muted small mb-0" style="line-height: 1.6;">
+                    Khi đơn hàng chuyển sang trạng thái <strong>Hoàn thành</strong>, nếu áo/quần mặc bị chật hoặc rộng, bạn có thể bấm nút <strong>"Đổi size"</strong> trong chi tiết đơn hàng để shipper giao size mới tận nhà và thu hồi size cũ.
+                </p>
+            </div>
+        </div>
+
+        <!-- CỘT PHẢI: TABS LỊCH SỬ ĐƠN HÀNG, THÔNG TIN CÁ NHÂN & ĐỔI MẬT KHẨU (PROMPT 3) -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-4 p-4">
+                <!-- Navigation Tabs -->
+                <ul class="nav nav-tabs border-bottom mb-4" id="profileTabs" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active fw-bold text-dark" id="tab-orders-btn" data-bs-toggle="tab" data-bs-target="#tab-orders">
+                            <i class="fa-solid fa-clock-rotate-left text-primary me-2"></i>Đơn hàng của tôi (<%= orders ? orders.length : 0 %>)
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link fw-bold text-dark" id="tab-info-btn" data-bs-toggle="tab" data-bs-target="#tab-info">
+                            <i class="fa-solid fa-id-card text-success me-2"></i>Thông tin cá nhân
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link fw-bold text-dark" id="tab-password-btn" data-bs-toggle="tab" data-bs-target="#tab-password">
+                            <i class="fa-solid fa-key text-warning me-2"></i>Đổi mật khẩu
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content" id="profileTabsContent">
+                    <!-- TAB 1: LỊCH SỬ ĐƠN HÀNG -->
+                    <div class="tab-pane fade show active" id="tab-orders" role="tabpanel">
+                        <% if (orders && orders.length > 0) { %>
+                            <div class="d-flex flex-column gap-3">
+                                <% orders.forEach(ord => { %>
+                                    <div class="border rounded-3 p-3 bg-white shadow-sm">
+                                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                                            <div>
+                                                <span class="fw-bold text-dark me-2">Đơn hàng #<%= ord.maDonHang %></span>
+                                                <small class="text-muted"><%= new Date(ord.ngayDat).toLocaleDateString('vi-VN') %></small>
+                                            </div>
+                                            <div>
+                                                <% if (ord.trangThaiDon === 'CHO_XAC_NHAN') { %>
+                                                    <span class="badge bg-warning-subtle text-dark border border-warning">Chờ xác nhận (COD)</span>
+                                                <% } else if (ord.trangThaiDon === 'CHO_THANH_TOAN') { %>
+                                                    <span class="badge bg-warning text-dark">Chờ quét VietQR</span>
+                                                <% } else if (ord.trangThaiDon === 'DANG_DONG_GOI') { %>
+                                                    <span class="badge bg-info-subtle text-dark border">Đang đóng gói</span>
+                                                <% } else if (ord.trangThaiDon === 'DANG_GIAO') { %>
+                                                    <span class="badge bg-primary text-white">Đang giao hàng</span>
+                                                <% } else if (ord.trangThaiDon === 'HOAN_THANH') { %>
+                                                    <span class="badge bg-success text-white">Đã hoàn thành</span>
+                                                <% } else { %>
+                                                    <span class="badge bg-danger text-white">Đã hủy đơn</span>
+                                                <% } %>
+                                            </div>
+                                        </div>
+
+                                        <div class="d-flex justify-content-between align-items-center">
+                                            <div class="small text-muted">
+                                                Phương thức: <strong><%= ord.phuongThucTT %></strong> • 
+                                                Người nhận: <strong><%= ord.hoTenNhan %></strong>
+                                            </div>
+                                            <div class="text-end">
+                                                <div class="fs-6 fw-bold text-danger">
+                                                    <%= new Intl.NumberFormat('vi-VN').format(ord.thanhToanCuoi) %>đ
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mt-3 pt-2 border-top d-flex justify-content-end gap-2">
+                                            <a href="/order/<%= ord.maDonHang %>" class="btn btn-sm btn-outline-dark px-3">
+                                                Xem chi tiết & Theo dõi
+                                            </a>
+
+                                            <% if (ord.trangThaiDon === 'CHO_THANH_TOAN') { %>
+                                                <a href="/payment/vietqr/<%= ord.maDonHang %>" class="btn btn-sm btn-warning fw-semibold px-3">
+                                                    Quét mã VietQR
+                                                </a>
+                                            <% } %>
+                                        </div>
+                                    </div>
+                                <% }) %>
+                            </div>
+                        <% } else { %>
+                            <div class="text-center py-5 text-muted">
+                                <i class="fa-solid fa-box-open fa-3x opacity-25 mb-3"></i>
+                                <p>Bạn chưa có đơn hàng nào.</p>
+                                <a href="/products" class="btn btn-primary-fclo btn-sm">Bắt đầu mua sắm</a>
+                            </div>
+                        <% } %>
+                    </div>
+
+                    <!-- TAB 2: CẬP NHẬT THÔNG TIN CÁ NHÂN -->
+                    <div class="tab-pane fade" id="tab-info" role="tabpanel">
+                        <form id="formUpdateProfile" onsubmit="event.preventDefault(); handleUpdateProfile();">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Họ và tên <span class="text-danger">*</span></label>
+                                    <input type="text" class="form-control" id="profileHoTen" value="<%= userInfo.hoTen %>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Email đăng nhập</label>
+                                    <input type="email" class="form-control bg-light" value="<%= userInfo.email %>" readonly>
+                                    <small class="text-muted" style="font-size: 0.75rem;">Email là tên định danh không thể thay đổi.</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Số điện thoại nhận hàng <span class="text-danger">*</span></label>
+                                    <input type="tel" class="form-control" id="profilePhone" value="<%= userInfo.soDienThoai %>" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-bold">Vai trò tài khoản</label>
+                                    <input type="text" class="form-control bg-light" value="<%= userInfo.vaiTro %>" readonly>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold">Địa chỉ giao hàng mặc định</label>
+                                    <textarea class="form-control" id="profileAddress" rows="2" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..."><%= userInfo.diaChi || '' %></textarea>
+                                </div>
+                                <div class="col-12 text-end">
+                                    <button type="submit" class="btn btn-primary-fclo px-4" id="btnSaveProfile">
+                                        <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thông tin
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- TAB 3: ĐỔI MẬT KHẨU -->
+                    <div class="tab-pane fade" id="tab-password" role="tabpanel">
+                        <form id="formChangePassword" onsubmit="event.preventDefault(); handleChangePassword();">
+                            <div class="row g-3" style="max-width: 500px;">
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold">Mật khẩu hiện tại <span class="text-danger">*</span></label>
+                                    <input type="password" class="form-control" id="pwdCurrent" placeholder="Nhập mật khẩu đang dùng" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold">Mật khẩu mới (tối thiểu 6 ký tự) <span class="text-danger">*</span></label>
+                                    <input type="password" class="form-control" id="pwdNew" placeholder="Nhập mật khẩu mới" minlength="6" required>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold">Xác nhận mật khẩu mới <span class="text-danger">*</span></label>
+                                    <input type="password" class="form-control" id="pwdConfirm" placeholder="Nhập lại mật khẩu mới" minlength="6" required>
+                                </div>
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-dark px-4" id="btnChangePwd">
+                                        <i class="fa-solid fa-shield-halved me-1"></i> Cập nhật mật khẩu
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function handleUpdateProfile() {
+        const hoTen = document.getElementById('profileHoTen').value.trim();
+        const soDienThoai = document.getElementById('profilePhone').value.trim();
+        const diaChi = document.getElementById('profileAddress').value.trim();
+        const btn = document.getElementById('btnSaveProfile');
+
+        if (!hoTen || !soDienThoai) {
+            showToast('Vui lòng điền họ tên và số điện thoại!', 'warning', 'Thiếu thông tin');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang lưu...';
+
+        try {
+            const res = await fetch('/api/user/profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hoTen, soDienThoai, diaChi })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message, 'success', 'Cập nhật thành công');
+                // Cập nhật giao diện thanh sidebar tức thì
+                document.getElementById('profileSidebarName').innerText = hoTen;
+                document.getElementById('profileSidebarPhone').innerText = soDienThoai;
+                document.getElementById('profileSidebarAddress').innerText = diaChi || 'Chưa cập nhật';
+            } else {
+                showToast(data.message, 'danger', 'Lỗi cập nhật');
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối máy chủ: ' + e.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Lưu thông tin';
+        }
+    }
+
+    async function handleChangePassword() {
+        const matKhauCu = document.getElementById('pwdCurrent').value;
+        const matKhauMoi = document.getElementById('pwdNew').value;
+        const xacNhanMatKhauMoi = document.getElementById('pwdConfirm').value;
+        const btn = document.getElementById('btnChangePwd');
+
+        if (matKhauMoi !== xacNhanMatKhauMoi) {
+            showToast('Xác nhận mật khẩu mới không trùng khớp!', 'warning', 'Mật khẩu không khớp');
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang đổi...';
+
+        try {
+            const res = await fetch('/api/user/change-password', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ matKhauCu, matKhauMoi, xacNhanMatKhauMoi })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message, 'success', 'Đổi mật khẩu');
+                document.getElementById('formChangePassword').reset();
+            } else {
+                showToast(data.message, 'danger', 'Lỗi đổi mật khẩu');
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối: ' + e.message, 'danger');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-shield-halved me-1"></i> Cập nhật mật khẩu';
+        }
+    }
+
+    // Tự động chuyển tab nếu được chuyển hướng từ Menu Dropdown
+    document.addEventListener('DOMContentLoaded', () => {
+        const activeTab = sessionStorage.getItem('activeProfileTab');
+        if (activeTab === 'info') {
+            const btn = document.getElementById('tab-info-btn');
+            if (btn) btn.click();
+            sessionStorage.removeItem('activeProfileTab');
+        } else if (activeTab === 'password') {
+            const btn = document.getElementById('tab-password-btn');
+            if (btn) btn.click();
+            sessionStorage.removeItem('activeProfileTab');
+        }
+    });
+</script>
+
+<%- include('partials/footer') %>

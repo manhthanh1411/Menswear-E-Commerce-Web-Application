@@ -1,0 +1,134 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="fa-solid fa-boxes-packing text-primary me-2"></i>XỬ LÝ ĐƠN HÀNG & GIAO VẬN</h3>
+        <p class="text-muted small mb-0">Xử lý quy trình theo đúng Sơ đồ Hoạt động 2.5: Xác nhận $\rightarrow$ Xuất phiếu nhặt hàng $\rightarrow$ Bàn giao Shipper</p>
+    </div>
+    <div>
+        <a href="/admin/reports/export-excel" class="btn btn-success btn-sm fw-bold shadow-sm">
+            <i class="fa-solid fa-file-excel me-1"></i> Xuất Báo Cáo Excel (.xlsx)
+        </a>
+    </div>
+</div>
+
+<!-- THANH LỌC TRẠNG THÁI -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap gap-2">
+        <a href="/admin/orders" class="btn btn-sm <%= !query.trangThai || query.trangThai === 'ALL' ? 'btn-dark' : 'btn-outline-secondary' %>">Tất cả</a>
+        <a href="/admin/orders?trangThai=CHO_XAC_NHAN" class="btn btn-sm <%= query.trangThai === 'CHO_XAC_NHAN' ? 'btn-warning' : 'btn-outline-secondary' %>">Chờ xác nhận (COD)</a>
+        <a href="/admin/orders?trangThai=CHO_THANH_TOAN" class="btn btn-sm <%= query.trangThai === 'CHO_THANH_TOAN' ? 'btn-warning' : 'btn-outline-secondary' %>">Chờ VietQR</a>
+        <a href="/admin/orders?trangThai=DANG_DONG_GOI" class="btn btn-sm <%= query.trangThai === 'DANG_DONG_GOI' ? 'btn-info text-dark' : 'btn-outline-secondary' %>">Đang đóng gói SKU</a>
+        <a href="/admin/orders?trangThai=DANG_GIAO" class="btn btn-sm <%= query.trangThai === 'DANG_GIAO' ? 'btn-primary' : 'btn-outline-secondary' %>">Đang giao hàng</a>
+        <a href="/admin/orders?trangThai=HOAN_THANH" class="btn btn-sm <%= query.trangThai === 'HOAN_THANH' ? 'btn-success' : 'btn-outline-secondary' %>">Hoàn thành</a>
+        <a href="/admin/orders?trangThai=DA_HUY" class="btn btn-sm <%= query.trangThai === 'DA_HUY' ? 'btn-danger' : 'btn-outline-secondary' %>">Đã hủy</a>
+        </div>
+        <div style="min-width: 260px;">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                <input type="search" class="form-control" placeholder="Tìm mã đơn, tên khách, SĐT..." oninput="filterAdminTable(this)">
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng & Địa chỉ</th>
+                    <th>Thanh toán</th>
+                    <th>Trạng thái đơn</th>
+                    <th>Chuyển trạng thái</th>
+                    <th class="text-center">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (orders && orders.length > 0) { %>
+                    <% orders.forEach(ord => { %>
+                        <tr>
+                            <td>
+                                <strong class="fs-6">#<%= ord.maDonHang %></strong> <br>
+                                <small class="text-muted"><%= new Date(ord.ngayDat).toLocaleDateString('vi-VN') %></small>
+                            </td>
+                            <td>
+                                <div class="fw-bold"><%= ord.hoTenNhan %> (<%= ord.soDienThoaiNhan %>)</div>
+                                <small class="text-muted d-inline-block text-truncate" style="max-width: 250px;"><%= ord.diaChiGiao %></small>
+                            </td>
+                            <td>
+                                <strong class="text-danger"><%= new Intl.NumberFormat('vi-VN').format(ord.thanhToanCuoi) %>đ</strong> <br>
+                                <span class="badge <%= ord.phuongThucTT === 'VIETQR' ? 'bg-primary' : 'bg-secondary' %>"><%= ord.phuongThucTT %></span>
+                                <span class="badge <%= ord.trangThaiTT === 'DA_THANH_TOAN' ? 'bg-success' : 'bg-warning text-dark' %>"><%= ord.trangThaiTT %></span>
+                            </td>
+                            <td>
+                                <% if (ord.trangThaiDon === 'CHO_XAC_NHAN') { %>
+                                    <span class="badge bg-warning text-dark">Chờ xác nhận</span>
+                                <% } else if (ord.trangThaiDon === 'CHO_THANH_TOAN') { %>
+                                    <span class="badge bg-warning text-dark">Chờ VietQR</span>
+                                <% } else if (ord.trangThaiDon === 'DANG_DONG_GOI') { %>
+                                    <span class="badge bg-info text-dark">Đang đóng gói</span>
+                                <% } else if (ord.trangThaiDon === 'DANG_GIAO') { %>
+                                    <span class="badge bg-primary">Đang giao hàng</span>
+                                <% } else if (ord.trangThaiDon === 'HOAN_THANH') { %>
+                                    <span class="badge bg-success">Hoàn thành</span>
+                                <% } else { %>
+                                    <span class="badge bg-danger">Đã hủy (Đã hoàn kho)</span>
+                                <% } %>
+                            </td>
+                            <td>
+                                <select class="form-select form-select-sm" style="width: 160px;" onchange="changeOrderStatus(<%= ord.maDonHang %>, this.value)">
+                                    <option value="" disabled selected>-- Đổi trạng thái --</option>
+                                    <option value="DANG_DONG_GOI">Đang đóng gói</option>
+                                    <option value="DANG_GIAO">Đã giao Shipper</option>
+                                    <option value="HOAN_THANH">Giao thành công</option>
+                                    <option value="DA_HUY">Hủy đơn (Hoàn kho)</option>
+                                </select>
+                            </td>
+                            <td class="text-center">
+                                <a href="/admin/order/picklist/<%= ord.maDonHang %>" class="btn btn-dark btn-sm" title="In phiếu nhặt hàng theo Size/Màu">
+                                    <i class="fa-solid fa-print me-1"></i> Phiếu nhặt hàng
+                                </a>
+                            </td>
+                        </tr>
+                    <% }) %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">Không có đơn hàng nào theo điều kiện lọc.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function changeOrderStatus(maDonHang, trangThaiMoi) {
+        if (!confirm(`Bạn có chắc chắn muốn chuyển đơn #${maDonHang} sang trạng thái "${trangThaiMoi}"?`)) {
+            location.reload();
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/admin/order/update-status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maDonHang, trangThaiMoi })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Lỗi: ' + data.message);
+                location.reload();
+            }
+        } catch (e) {
+            alert('Lỗi: ' + e.message);
+        }
+    }
+</script>
+
+<%- include('footer') %>

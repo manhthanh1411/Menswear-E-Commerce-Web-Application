@@ -1,0 +1,211 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <% if (user.vaiTro === 'ADMIN') { %>
+                <span class="badge bg-dark text-uppercase px-3 py-1">Quản Trị Viên Hệ Thống</span>
+            <% } else { %>
+                <span class="badge bg-primary text-uppercase px-3 py-1">Nhân Viên Vận Hành Kho</span>
+            <% } %>
+        </div>
+        <h3 class="fw-bold mb-1">
+            <%= user.vaiTro === 'ADMIN' ? 'BẢNG ĐIỀU KHIỂN QUẢN TRỊ DOANH THU & HỆ THỐNG' : 'BẢNG ĐIỀU KHIỂN VẬN HÀNH KHO & ĐƠN HÀNG' %>
+        </h3>
+        <p class="text-muted small mb-0">
+            <%= user.vaiTro === 'ADMIN' ? 'Theo dõi dòng tiền, thống kê tài chính và quản trị phân quyền' : 'Theo dõi danh sách đơn cần nhặt hàng, kiểm tra tồn kho SKU và duyệt đổi size' %>
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/admin/reports/export-excel?mocThoiGian=<%= (typeof filter !== 'undefined' ? filter.mocThoiGian : 'all') %>&tuNgay=<%= (typeof filter !== 'undefined' ? filter.tuNgay : '') %>&denNgay=<%= (typeof filter !== 'undefined' ? filter.denNgay : '') %>" class="btn btn-success btn-sm fw-bold shadow-sm">
+            <i class="fa-solid fa-file-excel me-1"></i> Xuất Báo Cáo Excel (.xlsx)
+        </a>
+        <a href="/admin/inventory" class="btn btn-outline-dark btn-sm">
+            <i class="fa-solid fa-warehouse me-1"></i> Kiểm kho SKU
+        </a>
+        <a href="/admin/product/add" class="btn btn-warning btn-sm fw-bold">
+            <i class="fa-solid fa-plus me-1"></i> Thêm sản phẩm mới
+        </a>
+    </div>
+</div>
+
+<!-- BỘ LỌC THỜI GIAN BÁO CÁO & DÒNG TIỀN (PROMPT 4) -->
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-light border">
+    <form action="/admin" method="GET" class="row g-2 align-items-center">
+        <div class="col-auto">
+            <span class="small fw-bold text-dark"><i class="fa-solid fa-filter me-1 text-primary"></i>Kỳ báo cáo:</span>
+        </div>
+        <div class="col-auto">
+            <div class="btn-group btn-group-sm" role="group">
+                <a href="/admin?mocThoiGian=all" class="btn <%= (typeof filter !== 'undefined' && filter.mocThoiGian === 'all') ? 'btn-dark' : 'btn-outline-secondary' %>">Tất cả</a>
+                <a href="/admin?mocThoiGian=today" class="btn <%= (typeof filter !== 'undefined' && filter.mocThoiGian === 'today') ? 'btn-dark' : 'btn-outline-secondary' %>">Hôm nay</a>
+                <a href="/admin?mocThoiGian=7days" class="btn <%= (typeof filter !== 'undefined' && filter.mocThoiGian === '7days') ? 'btn-dark' : 'btn-outline-secondary' %>">7 ngày qua</a>
+                <a href="/admin?mocThoiGian=this_month" class="btn <%= (typeof filter !== 'undefined' && filter.mocThoiGian === 'this_month') ? 'btn-dark' : 'btn-outline-secondary' %>">Tháng này</a>
+            </div>
+        </div>
+        <div class="col-auto d-flex align-items-center gap-2 ms-md-auto">
+            <span class="small text-muted">Hoặc từ ngày:</span>
+            <input type="date" name="tuNgay" class="form-control form-control-sm" value="<%= (typeof filter !== 'undefined' && filter.tuNgay) ? filter.tuNgay : '' %>" style="width: 140px;">
+            <span class="small text-muted">đến:</span>
+            <input type="date" name="denNgay" class="form-control form-control-sm" value="<%= (typeof filter !== 'undefined' && filter.denNgay) ? filter.denNgay : '' %>" style="width: 140px;">
+            <button type="submit" class="btn btn-dark btn-sm px-3">Lọc</button>
+        </div>
+    </form>
+</div>
+
+<!-- 4 THẺ THỐNG KÊ (PHÂN BIỆT RÕ RÀNG ADMIN VÀ STAFF) -->
+<div class="row g-3 mb-4">
+    <% if (user.vaiTro === 'ADMIN') { %>
+        <!-- DOANH THU (CHỈ ADMIN MỚI THẤY) -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card border-danger border-opacity-25">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small text-uppercase fw-semibold">Tổng doanh thu thực</span>
+                    <div class="p-2 bg-success-subtle text-success rounded-circle"><i class="fa-solid fa-money-bill-wave"></i></div>
+                </div>
+                <h4 class="fw-bold text-dark mb-1"><%= new Intl.NumberFormat('vi-VN').format(tongDoanhThu) %>đ</h4>
+                <small class="text-success"><i class="fa-solid fa-circle-check me-1"></i>Đã thanh toán / Hoàn thành</small>
+            </div>
+        </div>
+    <% } else { %>
+        <!-- THỐNG KÊ VẬN HÀNH DÀNH RIÊNG CHO STAFF KHO -->
+        <div class="col-sm-6 col-xl-3">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="text-muted small text-uppercase fw-semibold">Đơn đang giao (Shipper)</span>
+                    <div class="p-2 bg-primary-subtle text-primary rounded-circle"><i class="fa-solid fa-truck"></i></div>
+                </div>
+                <h4 class="fw-bold text-dark mb-1"><%= orderStats.dangGiao %> đơn</h4>
+                <small class="text-muted">Đang trên đường giao khách</small>
+            </div>
+        </div>
+    <% } %>
+
+    <!-- ĐƠN HÀNG CẦN XỬ LÝ -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-muted small text-uppercase fw-semibold">Đơn chờ đóng gói</span>
+                <div class="p-2 bg-warning-subtle text-warning rounded-circle"><i class="fa-solid fa-box-archive"></i></div>
+            </div>
+            <h4 class="fw-bold text-dark mb-1"><%= orderStats.choXuLy + orderStats.dangDongGoi %> đơn</h4>
+            <small class="text-warning"><i class="fa-solid fa-clock me-1"></i>Cần in phiếu & nhặt hàng</small>
+        </div>
+    </div>
+
+    <!-- ĐỔI SIZE CHỜ DUYỆT -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-muted small text-uppercase fw-semibold">Đổi size 7 ngày</span>
+                <div class="p-2 bg-primary-subtle text-primary rounded-circle"><i class="fa-solid fa-rotate"></i></div>
+            </div>
+            <h4 class="fw-bold text-dark mb-1"><%= choDuyetDoiSize %> yêu cầu</h4>
+            <small class="text-primary"><a href="/admin/exchanges" class="text-decoration-none">Thẩm định tem mác <i class="fa-solid fa-arrow-right"></i></a></small>
+        </div>
+    </div>
+
+    <!-- TỔNG SẢN PHẨM -->
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-muted small text-uppercase fw-semibold">Dòng sản phẩm</span>
+                <div class="p-2 bg-info-subtle text-info rounded-circle"><i class="fa-solid fa-shirt"></i></div>
+            </div>
+            <h4 class="fw-bold text-dark mb-1"><%= tongSP %> mẫu nam</h4>
+            <small class="text-muted">Đang kinh doanh trên web</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- CẢNH BÁO KHO SKU (SẮP HẾT HÀNG) -->
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0 text-danger"><i class="fa-solid fa-triangle-exclamation me-2"></i>Cảnh báo tồn kho SKU thấp</h5>
+                <a href="/admin/inventory" class="small text-decoration-none">Xem toàn bộ</a>
+            </div>
+            <p class="text-muted small mb-3">Các mặt hàng có số lượng tồn kho $\le$ 15 cái cần nhập thêm để tránh thiếu hàng khi khách đặt:</p>
+
+            <div class="d-flex flex-column gap-2">
+                <% skuWarning.forEach(sku => { %>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light border">
+                        <div>
+                            <strong class="d-block small"><%= sku.tenSanPham %></strong>
+                            <small class="text-muted">Màu: <%= sku.mauSac %> • Size: <strong><%= sku.kichCo %></strong> • Mã: <code><%= sku.maVachSKU %></code></small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge <%= sku.soLuongTon <= 5 ? 'bg-danger' : 'bg-warning text-dark' %> px-2 py-1 fs-6">
+                                Còn <%= sku.soLuongTon %>
+                            </span>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+    </div>
+
+    <!-- ĐƠN HÀNG MỚI NHẤT -->
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm rounded-4 p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0"><i class="fa-solid fa-receipt me-2 text-primary"></i>Đơn hàng vừa đặt</h5>
+                <a href="/admin/orders" class="small text-decoration-none">Xem tất cả đơn</a>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle small">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Khách hàng</th>
+                            <th>Thanh toán</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% recentOrders.forEach(ord => { %>
+                            <tr>
+                                <td><strong>#<%= ord.maDonHang %></strong></td>
+                                <td>
+                                    <div><%= ord.hoTenNhan %></div>
+                                    <small class="text-muted"><%= ord.soDienThoaiNhan %></small>
+                                </td>
+                                <td>
+                                    <% if (user.vaiTro === 'ADMIN') { %>
+                                        <strong class="text-danger"><%= new Intl.NumberFormat('vi-VN').format(ord.thanhToanCuoi) %>đ</strong> <br>
+                                    <% } %>
+                                    <small class="badge <%= ord.phuongThucTT === 'VIETQR' ? 'bg-primary' : 'bg-secondary' %>"><%= ord.phuongThucTT %></small>
+                                </td>
+                                <td>
+                                    <% if (ord.trangThaiDon === 'CHO_XAC_NHAN') { %>
+                                        <span class="badge bg-warning text-dark">Chờ xác nhận</span>
+                                    <% } else if (ord.trangThaiDon === 'CHO_THANH_TOAN') { %>
+                                        <span class="badge bg-warning text-dark">Chờ VietQR</span>
+                                    <% } else if (ord.trangThaiDon === 'DANG_DONG_GOI') { %>
+                                        <span class="badge bg-info text-dark">Đang đóng gói</span>
+                                    <% } else if (ord.trangThaiDon === 'DANG_GIAO') { %>
+                                        <span class="badge bg-primary">Đang giao</span>
+                                    <% } else if (ord.trangThaiDon === 'HOAN_THANH') { %>
+                                        <span class="badge bg-success">Hoàn thành</span>
+                                    <% } else { %>
+                                        <span class="badge bg-danger">Đã hủy</span>
+                                    <% } %>
+                                </td>
+                                <td>
+                                    <a href="/admin/order/picklist/<%= ord.maDonHang %>" class="btn btn-outline-dark btn-sm py-0 px-2" title="Xuất phiếu nhặt hàng">
+                                        <i class="fa-solid fa-print"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('footer') %>

@@ -1,0 +1,214 @@
+<%- include('partials/header') %>
+
+<div class="container py-4">
+    <!-- BREADCRUMB -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="/cart" class="text-decoration-none">Giỏ hàng</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Tiến hành đặt hàng</li>
+        </ol>
+    </nav>
+
+    <h3 class="fw-bold mb-4"><i class="fa-solid fa-credit-card text-primary me-2"></i>TIẾN HÀNH ĐẶT HÀNG & THANH TOÁN</h3>
+
+    <% if (error) { %>
+        <div class="alert alert-danger shadow-sm mb-4">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation fs-4"></i>
+                <div>
+                    <h6 class="fw-bold mb-1">Không thể hoàn tất đơn hàng:</h6>
+                    <div><%= error %></div>
+                </div>
+            </div>
+        </div>
+    <% } %>
+
+    <form action="/checkout" method="POST" id="checkoutForm">
+        <div class="row g-4">
+            <!-- CỘT TRÁI: THÔNG TIN GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN -->
+            <div class="col-lg-7">
+                <!-- 1. THÔNG TIN NGƯỜI NHẬN -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-location-dot text-primary me-2"></i>1. Thông tin giao hàng</h5>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Họ và tên người nhận <span class="text-danger">*</span></label>
+                            <input type="text" name="hoTenNhan" class="form-control" required value="<%= userInfo ? userInfo.hoTen : '' %>" placeholder="VD: Nguyễn Văn Nam">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Số điện thoại liên hệ <span class="text-danger">*</span></label>
+                            <input type="tel" name="soDienThoaiNhan" class="form-control" required value="<%= userInfo ? userInfo.soDienThoai : '' %>" placeholder="VD: 0987654321">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Địa chỉ nhận hàng chi tiết <span class="text-danger">*</span></label>
+                            <input type="text" name="diaChiGiao" class="form-control" required value="<%= userInfo ? userInfo.diaChi : '' %>" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Ghi chú đơn hàng (nếu có)</label>
+                            <textarea name="ghiChu" class="form-control" rows="2" placeholder="VD: Giao hàng vào giờ hành chính, gọi trước khi đến..."></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. PHƯƠNG THỨC THANH TOÁN -->
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-wallet text-primary me-2"></i>2. Phương thức thanh toán</h5>
+
+                    <div class="d-flex flex-column gap-3">
+                        <!-- LỰA CHỌN 1: VIETQR -->
+                        <label class="border rounded-3 p-3 d-flex align-items-center gap-3 cursor-pointer hover-shadow" style="cursor: pointer;">
+                            <input type="radio" name="phuongThucTT" value="VIETQR" checked class="form-check-input mt-0 fs-5">
+                            <div class="p-2 bg-light rounded text-center" style="width: 50px;">
+                                <i class="fa-solid fa-qrcode fs-3 text-primary"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold text-dark">Chuyển khoản VietQR tự động (Khuyên dùng)</div>
+                                <small class="text-muted">Quét mã QR qua App của tất cả ngân hàng, tự động xác nhận đơn ngay lập tức.</small>
+                            </div>
+                            <span class="badge bg-warning text-dark fw-bold">Nhanh nhất</span>
+                        </label>
+
+                        <!-- LỰA CHỌN 2: COD -->
+                        <label class="border rounded-3 p-3 d-flex align-items-center gap-3 cursor-pointer hover-shadow" style="cursor: pointer;">
+                            <input type="radio" name="phuongThucTT" value="COD" class="form-check-input mt-0 fs-5">
+                            <div class="p-2 bg-light rounded text-center" style="width: 50px;">
+                                <i class="fa-solid fa-hand-holding-dollar fs-3 text-success"></i>
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold text-dark">Thanh toán khi nhận hàng (COD)</div>
+                                <small class="text-muted">Kiểm tra sản phẩm và thanh toán tiền mặt trực tiếp cho nhân viên giao hàng.</small>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI: TÓM TẮT ĐƠN HÀNG & MÃ VOUCHER -->
+            <div class="col-lg-5">
+                <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 85px;">
+                    <h5 class="fw-bold mb-3">ĐƠN HÀNG CỦA BẠN</h5>
+
+                    <!-- Danh sách món tóm tắt -->
+                    <div class="d-flex flex-column gap-2 mb-3 pb-3 border-bottom" style="max-height: 250px; overflow-y: auto;">
+                        <% cart.items.forEach(item => { %>
+                            <div class="d-flex justify-content-between align-items-center small">
+                                <div>
+                                    <div class="fw-bold text-dark"><%= item.tenSanPham %></div>
+                                    <div class="text-muted">
+                                        Màu: <%= item.mauSac %>, Size: <strong><%= item.kichCo %></strong> x <%= item.soLuong %>
+                                    </div>
+                                </div>
+                                <div class="fw-semibold text-end">
+                                    <%= new Intl.NumberFormat('vi-VN').format(item.thanhTien) %>đ
+                                </div>
+                            </div>
+                        <% }) %>
+                    </div>
+
+                    <!-- MÃ GIẢM GIÁ (COUPON) -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Mã giảm giá (Coupon)</label>
+                        <div class="input-group">
+                            <input type="text" id="inputCoupon" name="couponCode" class="form-control form-control-sm text-uppercase" placeholder="Nhập FCLO10 hoặc VIP20">
+                            <button type="button" class="btn btn-dark btn-sm px-3" id="btnApplyCoupon" onclick="applyCoupon()">Áp dụng</button>
+                        </div>
+                        <div id="couponMessage" class="small mt-1"></div>
+                    </div>
+
+                    <!-- CỘNG TIỀN -->
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Tạm tính tiền hàng:</span>
+                        <strong id="tempTotal" data-value="<%= cart.tongTien %>"><%= new Intl.NumberFormat('vi-VN').format(cart.tongTien) %>đ</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-2 small">
+                        <span class="text-muted">Giảm giá voucher:</span>
+                        <span class="text-success fw-semibold" id="discountAmount">-0đ</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-3 small">
+                        <span class="text-muted">Phí giao hàng:</span>
+                        <span class="text-success fw-semibold">Miễn phí (0đ)</span>
+                    </div>
+
+                    <hr class="my-2">
+
+                    <div class="d-flex justify-content-between align-items-baseline mb-4">
+                        <span class="fw-bold">Tổng thanh toán:</span>
+                        <span class="fs-3 fw-bold text-danger" id="finalTotal">
+                            <%= new Intl.NumberFormat('vi-VN').format(cart.tongTien) %>đ
+                        </span>
+                    </div>
+
+                    <!-- NÚT ĐẶT HÀNG -->
+                    <button type="submit" class="btn btn-primary-fclo btn-lg w-100 py-3 fw-bold text-uppercase shadow">
+                        <i class="fa-solid fa-lock me-2"></i> Xác nhận Đặt hàng
+                    </button>
+
+                    <p class="text-center text-muted small mt-3 mb-0" style="font-size: 0.78rem;">
+                        Nhấn "Xác nhận Đặt hàng" đồng nghĩa với việc bạn đồng ý với điều khoản mua sắm và chính sách đổi size 7 ngày của FCLO.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    let currentDiscount = 0;
+    const baseTotal = parseFloat(document.getElementById('tempTotal').dataset.value) || 0;
+
+    async function applyCoupon() {
+        const codeInput = document.getElementById('inputCoupon');
+        const code = codeInput.value.trim();
+        const msgDiv = document.getElementById('couponMessage');
+        const btn = document.getElementById('btnApplyCoupon');
+
+        if (!code) {
+            msgDiv.className = 'small mt-1 text-danger';
+            msgDiv.innerText = 'Vui lòng nhập mã giảm giá!';
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+
+        try {
+            const res = await fetch('/api/coupon/check', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ code, tongTienHang: baseTotal })
+            });
+            const data = await res.json();
+
+            if (data.hopLe) {
+                currentDiscount = data.tienGiam;
+                msgDiv.className = 'small mt-1 text-success fw-semibold';
+                msgDiv.innerText = data.message;
+                showToast(`Áp dụng mã ${code} thành công! Giảm ${new Intl.NumberFormat('vi-VN').format(currentDiscount)}đ`, 'success', 'Khuyến mãi');
+
+                // Cập nhật giao diện tiền
+                document.getElementById('discountAmount').innerText = '-' + new Intl.NumberFormat('vi-VN').format(currentDiscount) + 'đ';
+                const finalAmt = Math.max(0, baseTotal - currentDiscount);
+                document.getElementById('finalTotal').innerText = new Intl.NumberFormat('vi-VN').format(finalAmt) + 'đ';
+            } else {
+                currentDiscount = 0;
+                msgDiv.className = 'small mt-1 text-danger';
+                msgDiv.innerText = data.message;
+                showToast(data.message, 'warning', 'Mã giảm giá');
+                document.getElementById('discountAmount').innerText = '-0đ';
+                document.getElementById('finalTotal').innerText = new Intl.NumberFormat('vi-VN').format(baseTotal) + 'đ';
+            }
+        } catch (e) {
+            msgDiv.className = 'small mt-1 text-danger';
+            msgDiv.innerText = 'Lỗi kiểm tra voucher: ' + e.message;
+        } finally {
+            btn.disabled = false;
+            btn.innerText = 'Áp dụng';
+        }
+    }
+</script>
+
+<%- include('partials/footer') %>

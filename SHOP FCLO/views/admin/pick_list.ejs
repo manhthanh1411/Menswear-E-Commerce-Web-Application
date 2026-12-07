@@ -1,0 +1,88 @@
+<%- include('header') %>
+
+<div class="no-print mb-4 d-flex justify-content-between align-items-center">
+    <a href="/admin/orders" class="btn btn-outline-secondary btn-sm">
+        <i class="fa-solid fa-arrow-left me-1"></i> Quay lại danh sách đơn
+    </a>
+    <button type="button" class="btn btn-dark btn-sm px-4" onclick="window.print()">
+        <i class="fa-solid fa-print me-1"></i> IN PHIẾU NÀY
+    </button>
+</div>
+
+<!-- KHUNG PHIẾU NHẶT HÀNG (PICK-LIST) CHUẨN A4 / IN NHIỆT -->
+<div class="card border border-2 shadow-sm p-5 mx-auto bg-white" style="max-width: 800px; color: #000;">
+    <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+        <div>
+            <h3 class="fw-bold mb-0">FCLO MENSWEAR SHOP</h3>
+            <div class="small">Kho hàng: 123 Đường Cầu Giấy, Hà Nội • Hotline: 0901.234.567</div>
+        </div>
+        <div class="text-end">
+            <h4 class="fw-bold mb-1 text-danger">PHIẾU NHẶT HÀNG SKU</h4>
+            <div class="fw-bold">Mã đơn: #<%= donHang.maDonHang %></div>
+            <small>Ngày in: <%= new Date().toLocaleString('vi-VN') %></small>
+        </div>
+    </div>
+
+    <!-- THÔNG TIN VẬN ĐƠN -->
+    <div class="row g-3 mb-4 small">
+        <div class="col-6">
+            <strong>Khách hàng nhận:</strong> <%= donHang.hoTenNhan %> <br>
+            <strong>Số điện thoại:</strong> <%= donHang.soDienThoaiNhan %> <br>
+            <strong>Địa chỉ giao:</strong> <%= donHang.diaChiGiao %>
+        </div>
+        <div class="col-6 text-end">
+            <strong>Hình thức thanh toán:</strong> <%= donHang.phuongThucTT %> <br>
+            <strong>Thu tiền (COD):</strong> 
+            <span class="fs-6 fw-bold text-danger">
+                <%= donHang.phuongThucTT === 'COD' ? new Intl.NumberFormat('vi-VN').format(donHang.thanhToanCuoi) + 'đ' : '0đ (Đã thanh toán VietQR)' %>
+            </span> <br>
+            <strong>Ghi chú:</strong> <%= donHang.ghiChu || 'Không có' %>
+        </div>
+    </div>
+
+    <!-- BẢNG DANH SÁCH SKU CẦN NHẶT TỪ KHO -->
+    <table class="table table-bordered align-middle text-center mb-4">
+        <thead class="table-dark">
+            <tr>
+                <th style="width: 50px;">STT</th>
+                <th class="text-start">Tên sản phẩm</th>
+                <th>Mã vạch SKU</th>
+                <th>Màu sắc</th>
+                <th>Kích cỡ (Size)</th>
+                <th style="width: 90px;">Số lượng</th>
+                <th style="width: 80px;">Đã nhặt</th>
+            </tr>
+        </thead>
+        <tbody>
+            <% donHang.danhSachMatHang.forEach((item, idx) => { %>
+                <tr>
+                    <td><%= idx + 1 %></td>
+                    <td class="text-start fw-bold"><%= item.tenSanPham %></td>
+                    <td><code><%= item.maVachSKU %></code></td>
+                    <td><span class="badge bg-secondary"><%= item.mauSac %></span></td>
+                    <td><span class="badge bg-dark fs-6">Size <%= item.kichCo %></span></td>
+                    <td class="fs-5 fw-bold text-danger"><%= item.soLuong %></td>
+                    <td><input type="checkbox" style="width: 20px; height: 20px;"></td>
+                </tr>
+            <% }) %>
+        </tbody>
+    </table>
+
+    <!-- CHỮ KÝ XÁC NHẬN KHO -->
+    <div class="row text-center mt-5 pt-3">
+        <div class="col-4">
+            <strong>Người lập phiếu</strong> <br><br><br>
+            <small class="text-muted">(Ký, ghi rõ họ tên)</small>
+        </div>
+        <div class="col-4">
+            <strong>Nhân viên nhặt kho</strong> <br><br><br>
+            <small class="text-muted">(Ký, ghi rõ họ tên)</small>
+        </div>
+        <div class="col-4">
+            <strong>Shipper nhận hàng</strong> <br><br><br>
+            <small class="text-muted">(Ký, ghi rõ họ tên)</small>
+        </div>
+    </div>
+</div>
+
+<%- include('footer') %>

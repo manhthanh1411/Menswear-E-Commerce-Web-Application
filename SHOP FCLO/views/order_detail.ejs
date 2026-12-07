@@ -1,0 +1,475 @@
+<%- include('partials/header') %>
+
+<div class="container py-4">
+    <!-- BREADCRUMB -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="/profile" class="text-decoration-none">Lịch sử đơn hàng</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Đơn hàng #<%= donHang.maDonHang %></li>
+        </ol>
+    </nav>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 border-bottom mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">CHI TIẾT ĐƠN HÀNG #<%= donHang.maDonHang %></h4>
+                <small class="text-muted">Ngày đặt: <%= new Date(donHang.ngayDat).toLocaleString('vi-VN') %></small>
+            </div>
+            <div>
+                <% if (donHang.trangThaiDon === 'CHO_XAC_NHAN') { %>
+                    <span class="badge bg-warning-subtle text-dark border px-3 py-2 fs-6">Chờ xác nhận</span>
+                <% } else if (donHang.trangThaiDon === 'CHO_THANH_TOAN') { %>
+                    <span class="badge bg-warning text-dark px-3 py-2 fs-6">Chờ thanh toán VietQR</span>
+                <% } else if (donHang.trangThaiDon === 'DANG_DONG_GOI') { %>
+                    <span class="badge bg-info-subtle text-dark border px-3 py-2 fs-6">Đang đóng gói</span>
+                <% } else if (donHang.trangThaiDon === 'DANG_GIAO') { %>
+                    <span class="badge bg-primary text-white px-3 py-2 fs-6">Đang giao hàng</span>
+                <% } else if (donHang.trangThaiDon === 'HOAN_THANH') { %>
+                    <span class="badge bg-success text-white px-3 py-2 fs-6">Hoàn thành</span>
+                <% } else { %>
+                    <span class="badge bg-danger text-white px-3 py-2 fs-6">Đã hủy</span>
+                <% } %>
+            </div>
+        </div>
+
+        <!-- TIẾN TRÌNH VẬN ĐƠN (ORDER TRACKING TIMELINE - PROMPT 3) -->
+        <% if (donHang.trangThaiDon === 'DA_HUY') { %>
+            <div class="alert alert-danger d-flex align-items-center mb-4 py-3 rounded-3 border-danger shadow-sm">
+                <i class="fa-solid fa-circle-xmark fs-2 me-3 text-danger"></i>
+                <div>
+                    <h6 class="fw-bold mb-1">Đơn hàng này đã bị hủy</h6>
+                    <p class="mb-0 small text-secondary">
+                        Lý do hủy: <strong><%= donHang.ghiChu || 'Khách hàng hủy hoặc không hoàn tất thanh toán' %></strong>.
+                        Sản phẩm trong đơn đã được tự động hoàn lại kho.
+                    </p>
+                </div>
+            </div>
+        <% } else { %>
+            <%
+                let currentStep = 1;
+                if (donHang.trangThaiDon === 'DANG_DONG_GOI') currentStep = 2;
+                else if (donHang.trangThaiDon === 'DANG_GIAO') currentStep = 3;
+                else if (donHang.trangThaiDon === 'HOAN_THANH') currentStep = 4;
+            %>
+            <div class="card bg-light border-0 rounded-4 p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold text-dark mb-0"><i class="fa-solid fa-route text-primary me-2"></i>Tiến trình xử lý & Giao hàng</h6>
+                    <span class="badge bg-dark text-white px-3 py-1">Bước <%= currentStep %>/4</span>
+                </div>
+
+                <div class="position-relative my-3">
+                    <!-- Thanh nối tiến trình nền -->
+                    <div class="progress position-absolute top-50 start-0 w-100 translate-middle-y" style="height: 4px; z-index: 1;">
+                        <div class="progress-bar bg-success" role="progressbar" style="width: <%= (currentStep - 1) * 33.33 %>%;"></div>
+                    </div>
+
+                    <!-- 4 Nấc Bước -->
+                    <div class="d-flex justify-content-between position-relative" style="z-index: 2;">
+                        <!-- Nấc 1: Đã đặt hàng -->
+                        <div class="text-center" style="width: 120px;">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2 shadow-sm <%= currentStep >= 1 ? 'bg-success text-white' : 'bg-white text-muted border' %>" style="width: 44px; height: 44px;">
+                                <i class="fa-solid fa-file-invoice fs-5"></i>
+                            </div>
+                            <div class="fw-bold small <%= currentStep >= 1 ? 'text-dark' : 'text-muted' %>">Đã đặt hàng</div>
+                            <small class="text-muted" style="font-size: 0.72rem;"><%= new Date(donHang.ngayDat).toLocaleTimeString('vi-VN', {hour: '2-digit', minute:'2-digit'}) %> <%= new Date(donHang.ngayDat).toLocaleDateString('vi-VN') %></small>
+                        </div>
+
+                        <!-- Nấc 2: Chuẩn bị hàng -->
+                        <div class="text-center" style="width: 120px;">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2 shadow-sm <%= currentStep >= 2 ? 'bg-success text-white' : (currentStep === 1 ? 'bg-white text-primary border border-primary border-2' : 'bg-white text-muted border') %>" style="width: 44px; height: 44px;">
+                                <i class="fa-solid fa-box-open fs-5"></i>
+                            </div>
+                            <div class="fw-bold small <%= currentStep >= 2 ? 'text-dark' : 'text-muted' %>">Đóng gói hàng</div>
+                            <small class="text-muted" style="font-size: 0.72rem;"><%= currentStep >= 2 ? 'Đã kiểm hàng' : 'Chờ kho lấy hàng' %></small>
+                        </div>
+
+                        <!-- Nấc 3: Đang giao hàng -->
+                        <div class="text-center" style="width: 120px;">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2 shadow-sm <%= currentStep >= 3 ? 'bg-success text-white' : (currentStep === 2 ? 'bg-white text-primary border border-primary border-2' : 'bg-white text-muted border') %>" style="width: 44px; height: 44px;">
+                                <i class="fa-solid fa-truck-fast fs-5"></i>
+                            </div>
+                            <div class="fw-bold small <%= currentStep >= 3 ? 'text-dark' : 'text-muted' %>">Đang vận chuyển</div>
+                            <small class="text-muted" style="font-size: 0.72rem;"><%= currentStep >= 3 ? 'Shipper đang giao' : 'Chờ bàn giao' %></small>
+                        </div>
+
+                        <!-- Nấc 4: Hoàn thành -->
+                        <div class="text-center" style="width: 120px;">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-2 shadow-sm <%= currentStep >= 4 ? 'bg-success text-white' : 'bg-white text-muted border' %>" style="width: 44px; height: 44px;">
+                                <i class="fa-solid fa-circle-check fs-5"></i>
+                            </div>
+                            <div class="fw-bold small <%= currentStep >= 4 ? 'text-success' : 'text-muted' %>">Giao thành công</div>
+                            <small class="text-muted" style="font-size: 0.72rem;"><%= currentStep >= 4 ? 'Đã nhận hàng' : 'Bảo hành 7 ngày' %></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <% } %>
+
+        <!-- THÔNG TIN GIAO HÀNG & THANH TOÁN -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="bg-light p-3 rounded-3 h-100 small">
+                    <h6 class="fw-bold text-dark mb-2"><i class="fa-solid fa-location-dot text-primary me-2"></i>Địa chỉ nhận hàng</h6>
+                    <p class="mb-1"><strong><%= donHang.hoTenNhan %></strong> • <%= donHang.soDienThoaiNhan %></p>
+                    <p class="text-muted mb-0"><%= donHang.diaChiGiao %></p>
+                    <% if (donHang.ghiChu) { %>
+                        <p class="text-muted mt-2 mb-0"><em>Ghi chú: <%= donHang.ghiChu %></em></p>
+                    <% } %>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="bg-light p-3 rounded-3 h-100 small">
+                    <h6 class="fw-bold text-dark mb-2"><i class="fa-solid fa-credit-card text-primary me-2"></i>Thông tin thanh toán</h6>
+                    <p class="mb-1">Phương thức: <strong><%= donHang.phuongThucTT %></strong></p>
+                    <p class="mb-1">Trạng thái tiền: 
+                        <strong class="<%= donHang.trangThaiTT === 'DA_THANH_TOAN' ? 'text-success' : 'text-danger' %>">
+                            <%= donHang.trangThaiTT === 'DA_THANH_TOAN' ? 'Đã thanh toán' : 'Chưa thanh toán' %>
+                        </strong>
+                    </p>
+                    <% if (donHang.phuongThucTT === 'VIETQR' && donHang.trangThaiTT === 'CHUA_THANH_TOAN') { %>
+                        <a href="/payment/vietqr/<%= donHang.maDonHang %>" class="btn btn-warning btn-sm mt-1 fw-bold">
+                            <i class="fa-solid fa-qrcode me-1"></i> Mở mã QR thanh toán ngay
+                        </a>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+
+        <!-- BẢNG MẶT HÀNG ĐÃ MUA -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold mb-0">DANH SÁCH SẢN PHẨM</h6>
+            <!-- NÚT ĐỔI SIZE NẾU ĐƠN ĐÃ HOÀN THÀNH (THEO QUY TRÌNH 7 NGÀY) -->
+            <% if (donHang.trangThaiDon === 'HOAN_THANH') { %>
+                <button type="button" class="btn btn-outline-warning text-dark btn-sm fw-bold" data-bs-toggle="modal" data-bs-target="#modalDoiSize">
+                    <i class="fa-solid fa-rotate me-1 text-warning"></i> Yêu cầu Đổi Size (Chính sách 7 ngày)
+                </button>
+            <% } %>
+        </div>
+
+        <div class="table-responsive mb-4">
+            <table class="table align-middle">
+                <thead class="table-light small text-uppercase">
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Phân loại</th>
+                        <th>Đơn giá</th>
+                        <th>Số lượng</th>
+                        <th class="text-end">Thành tiền</th>
+                        <% if (donHang.trangThaiDon === 'HOAN_THANH') { %>
+                            <th class="text-center" style="width: 140px;">Đánh giá</th>
+                        <% } %>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% donHang.danhSachMatHang.forEach(item => { %>
+                        <tr>
+                            <td>
+                                <a href="/product/<%= item.maSanPham %>" class="text-decoration-none fw-bold text-dark">
+                                    <%= item.tenSanPham %>
+                                </a>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary-subtle text-secondary me-1">Màu: <%= item.mauSac %></span>
+                                <span class="badge bg-dark">Size: <%= item.kichCo %></span> <br>
+                                <small class="text-muted">Mã: <%= item.maVachSKU %></small>
+                            </td>
+                            <td><%= new Intl.NumberFormat('vi-VN').format(item.donGiaLucMua) %>đ</td>
+                            <td><%= item.soLuong %></td>
+                            <td class="text-end fw-bold text-danger"><%= new Intl.NumberFormat('vi-VN').format(item.thanhTien) %>đ</td>
+                            <% if (donHang.trangThaiDon === 'HOAN_THANH') { %>
+                                <td class="text-center">
+                                    <% if (typeof reviewedProductIds !== 'undefined' && reviewedProductIds.includes(item.maSanPham)) { %>
+                                        <span class="badge bg-success-subtle text-success border border-success px-2 py-1">
+                                            <i class="fa-solid fa-circle-check me-1"></i>Đã đánh giá
+                                        </span>
+                                    <% } else { %>
+                                        <button type="button" class="btn btn-sm btn-outline-warning text-dark fw-bold" onclick='openReviewModal(<%= donHang.maDonHang %>, <%= item.maSanPham %>, <%- JSON.stringify(item.tenSanPham) %>, <%- JSON.stringify(item.mauSac) %>, <%- JSON.stringify(item.kichCo) %>)'>
+                                            <i class="fa-solid fa-star text-warning me-1"></i> Đánh giá
+                                        </button>
+                                    <% } %>
+                                </td>
+                            <% } %>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TỔNG KẾT TIỀN -->
+        <div class="row justify-content-end">
+            <div class="col-md-5">
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Tổng tiền hàng:</span>
+                    <strong><%= new Intl.NumberFormat('vi-VN').format(donHang.tongTienHang) %>đ</strong>
+                </div>
+                <div class="d-flex justify-content-between mb-2 small">
+                    <span class="text-muted">Giảm giá (<%= donHang.maVoucherCode || 'Không có' %>):</span>
+                    <span class="text-success">-<%= new Intl.NumberFormat('vi-VN').format(donHang.tienGiamGia || 0) %>đ</span>
+                </div>
+                <div class="d-flex justify-content-between mb-3 small">
+                    <span class="text-muted">Phí vận chuyển:</span>
+                    <span class="text-success">0đ</span>
+                </div>
+                <hr>
+                <div class="d-flex justify-content-between align-items-baseline mb-3">
+                    <span class="fw-bold">Khách cần thanh toán:</span>
+                    <span class="fs-4 fw-bold text-danger"><%= new Intl.NumberFormat('vi-VN').format(donHang.thanhToanCuoi) %>đ</span>
+                </div>
+
+                <!-- NÚT HỦY ĐƠN NẾU ĐƠN CHƯA ĐÓNG GÓI -->
+                <% if (donHang.trangThaiDon === 'CHO_XAC_NHAN' || donHang.trangThaiDon === 'CHO_THANH_TOAN') { %>
+                    <button type="button" class="btn btn-outline-danger btn-sm w-100" onclick="cancelOrder(<%= donHang.maDonHang %>)">
+                        <i class="fa-solid fa-xmark me-1"></i> Hủy đơn hàng này
+                    </button>
+                <% } %>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL YÊU CẦU ĐỔI SIZE (CHO KHÁCH HÀNG) -->
+<div class="modal fade" id="modalDoiSize" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-rotate text-warning me-2"></i>Tạo Phiếu Đổi Size 2 Chiều</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="small text-muted mb-3">
+                    Chính sách đổi size trong 7 ngày: Shipper sẽ mang size mới đến giao tận nhà và thu hồi lại size cũ (yêu cầu còn nguyên tem mác).
+                </p>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Chọn món hàng cần đổi:</label>
+                    <select id="selectSKUCu" class="form-select form-select-sm">
+                        <% donHang.danhSachMatHang.forEach(item => { %>
+                            <option value="<%= item.maSKU %>">
+                                <%= item.tenSanPham %> (Màu <%= item.mauSac %> - Size <%= item.kichCo %>)
+                            </option>
+                        <% }) %>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Chọn Size mới bạn muốn nhận:</label>
+                    <select id="selectSKUMoi" class="form-select form-select-sm">
+                        <option value="3">Size L (Đen - Áo Polo Pique)</option>
+                        <option value="4">Size XL (Đen - Áo Polo Pique)</option>
+                        <option value="1">Size S (Đen - Áo Polo Pique)</option>
+                        <option value="13">Size L (Xanh - Sơ mi Oxford)</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Lý do muốn đổi size:</label>
+                    <textarea id="textLyDoDoi" class="form-control form-control-sm" rows="2" placeholder="VD: Mặc hơi kích vai / Muốn đổi rộng rãi hơn"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Ảnh tem mác xác thực:</label>
+                    <input type="text" class="form-control form-control-sm" value="anh_tem_mac_chup_that.jpg" readonly>
+                    <small class="text-muted" style="font-size: 0.75rem;">Tem mác còn nguyên vẹn trên cổ áo/quần.</small>
+                </div>
+
+                <button type="button" class="btn btn-warning w-100 fw-bold py-2" onclick="submitExchange(<%= donHang.maDonHang %>)">
+                    Gửi yêu cầu đổi size
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ĐÁNH GIÁ SẢN PHẨM & PHẢN HỒI SIZE (PROMPT 2) -->
+<div class="modal fade" id="modalDanhGia" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-star text-warning me-2"></i>Đánh Giá Sản Phẩm & Độ Vừa Size</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="reviewMaDonHang">
+                <input type="hidden" id="reviewMaSanPham">
+
+                <!-- Thông tin sản phẩm -->
+                <div class="p-3 bg-light rounded-3 mb-3 border">
+                    <h6 class="fw-bold mb-1 text-dark" id="reviewTenSanPham">Tên sản phẩm</h6>
+                    <span class="badge bg-secondary" id="reviewPhanLoai">Màu / Size</span>
+                </div>
+
+                <!-- Chọn số sao -->
+                <div class="mb-3 text-center">
+                    <label class="form-label small fw-bold d-block text-muted">Chất lượng sản phẩm</label>
+                    <div class="d-flex justify-content-center gap-2 mb-2" id="starPicker">
+                        <i class="fa-solid fa-star fs-2 text-warning cursor-pointer" onclick="selectStar(1)"></i>
+                        <i class="fa-solid fa-star fs-2 text-warning cursor-pointer" onclick="selectStar(2)"></i>
+                        <i class="fa-solid fa-star fs-2 text-warning cursor-pointer" onclick="selectStar(3)"></i>
+                        <i class="fa-solid fa-star fs-2 text-warning cursor-pointer" onclick="selectStar(4)"></i>
+                        <i class="fa-solid fa-star fs-2 text-warning cursor-pointer" onclick="selectStar(5)"></i>
+                    </div>
+                    <span id="starRatingLabel" class="fw-bold text-warning small">Tuyệt vời (5/5 sao)</span>
+                    <input type="hidden" id="inputRatingStars" value="5">
+                </div>
+
+                <!-- Phản hồi độ vừa vặn size -->
+                <div class="mb-3">
+                    <label class="form-label small fw-bold"><i class="fa-solid fa-ruler-horizontal text-primary me-1"></i>Độ vừa vặn thực tế khi bạn mặc:</label>
+                    <div class="d-flex flex-column gap-2">
+                        <div class="form-check p-2 border rounded">
+                            <input class="form-check-input ms-1 me-2" type="radio" name="danhGiaSize" id="fitVuaVan" value="VUA_VAN" checked>
+                            <label class="form-check-label fw-semibold text-success" for="fitVuaVan">
+                                <i class="fa-solid fa-circle-check me-1"></i> Vừa vặn chuẩn size (Đúng như bảng thông số)
+                            </label>
+                        </div>
+                        <div class="form-check p-2 border rounded">
+                            <input class="form-check-input ms-1 me-2" type="radio" name="danhGiaSize" id="fitHoiChat" value="HOI_CHAT">
+                            <label class="form-check-label fw-semibold text-warning" for="fitHoiChat">
+                                <i class="fa-solid fa-circle-exclamation me-1"></i> Hơi chật (Khuyên người mua sau nên chọn tăng 1 size)
+                            </label>
+                        </div>
+                        <div class="form-check p-2 border rounded">
+                            <input class="form-check-input ms-1 me-2" type="radio" name="danhGiaSize" id="fitHoiRong" value="HOI_RONG">
+                            <label class="form-check-label fw-semibold text-info" for="fitHoiRong">
+                                <i class="fa-solid fa-circle-question me-1"></i> Hơi rộng (Khuyên người mua sau nên chọn giảm 1 size)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nhận xét chi tiết -->
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Nhận xét chi tiết:</label>
+                    <textarea id="inputReviewText" class="form-control" rows="3" placeholder="Chia sẻ cảm nhận về chất vải, độ dày dặn, đường kim mũi chỉ và sự thoải mái khi mặc..."></textarea>
+                </div>
+
+                <button type="button" class="btn btn-dark w-100 fw-bold py-2 shadow-sm" onclick="submitReview()">
+                    <i class="fa-regular fa-paper-plane me-1"></i> Gửi đánh giá ngay
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('partials/footer') %>
+
+<script>
+    let currentStar = 5;
+    const starLabels = {
+        1: 'Rất tệ (1/5 sao)',
+        2: 'Không hài lòng (2/5 sao)',
+        3: 'Bình thường (3/5 sao)',
+        4: 'Hài lòng (4/5 sao)',
+        5: 'Tuyệt vời (5/5 sao)'
+    };
+
+    function selectStar(num) {
+        currentStar = num;
+        document.getElementById('inputRatingStars').value = num;
+        document.getElementById('starRatingLabel').innerText = starLabels[num] || (num + '/5 sao');
+        
+        const stars = document.querySelectorAll('#starPicker i');
+        stars.forEach((star, idx) => {
+            if (idx < num) {
+                star.className = 'fa-solid fa-star fs-2 text-warning cursor-pointer';
+            } else {
+                star.className = 'fa-solid fa-star fs-2 text-secondary opacity-25 cursor-pointer';
+            }
+        });
+    }
+
+    function openReviewModal(maDonHang, maSanPham, tenSanPham, mauSac, kichCo) {
+        document.getElementById('reviewMaDonHang').value = maDonHang;
+        document.getElementById('reviewMaSanPham').value = maSanPham;
+        document.getElementById('reviewTenSanPham').innerText = tenSanPham;
+        document.getElementById('reviewPhanLoai').innerText = `Màu: ${mauSac} • Size: ${kichCo}`;
+        document.getElementById('inputReviewText').value = '';
+        selectStar(5);
+        document.getElementById('fitVuaVan').checked = true;
+
+        const modalEl = document.getElementById('modalDanhGia');
+        if (window.bootstrap && bootstrap.Modal) {
+            const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+            modal.show();
+        } else {
+            modalEl.classList.add('show');
+            modalEl.style.display = 'block';
+            modalEl.removeAttribute('aria-hidden');
+            modalEl.setAttribute('aria-modal', 'true');
+        }
+    }
+
+    async function submitReview() {
+        const maDonHang = document.getElementById('reviewMaDonHang').value;
+        const maSanPham = document.getElementById('reviewMaSanPham').value;
+        const soSao = document.getElementById('inputRatingStars').value;
+        const noiDung = document.getElementById('inputReviewText').value;
+        const danhGiaSize = document.querySelector('input[name="danhGiaSize"]:checked').value;
+
+        try {
+            const res = await fetch('/api/review/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maDonHang, maSanPham, soSao, noiDung, danhGiaSize })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message, 'success', 'Đánh giá thành công');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.message, 'danger', 'Không thể đánh giá');
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối: ' + e.message, 'danger');
+        }
+    }
+
+    async function submitExchange(maDonHang) {
+        const maSKUCu = document.getElementById('selectSKUCu').value;
+        const maSKUMoi = document.getElementById('selectSKUMoi').value;
+        const lyDoDoi = document.getElementById('textLyDoDoi').value;
+
+        if (!lyDoDoi) {
+            showToast('Vui lòng nhập lý do đổi size!', 'warning', 'Thiếu thông tin');
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/exchange/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maDonHang, maSKUCu, maSKUMoi, lyDoDoi })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast(data.message, 'success', 'Yêu cầu đổi size');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.message, 'danger', 'Lỗi đổi size');
+            }
+        } catch (e) {
+            showToast('Lỗi: ' + e.message, 'danger');
+        }
+    }
+
+    async function cancelOrder(maDonHang) {
+        if (!confirm('Bạn có chắc chắn muốn hủy đơn hàng này? Tồn kho sản phẩm sẽ được tự động hoàn lại.')) return;
+        try {
+            const res = await fetch('/api/order/cancel', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maDonHang, lyDo: 'Khách tự hủy trên giao diện' })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Đã hủy đơn hàng thành công!', 'success', 'Hủy đơn');
+                setTimeout(() => location.reload(), 1000);
+            } else {
+                showToast(data.message, 'danger', 'Không thể hủy');
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối: ' + e.message, 'danger');
+        }
+    }
+</script>

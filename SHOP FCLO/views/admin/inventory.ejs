@@ -1,0 +1,82 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="fa-solid fa-warehouse text-primary me-2"></i>QUẢN LÝ KHO BIẾN THỂ SKU</h3>
+        <p class="text-muted small mb-0">Kiểm soát chi tiết từng mặt hàng theo Màu sắc $\times$ Kích cỡ, cập nhật nhanh số lượng tồn kho</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="mb-3" style="max-width: 360px;">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            <input type="search" class="form-control" placeholder="Tìm nhanh mã SKU, tên sản phẩm, màu, size..." oninput="filterAdminTable(this)">
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th>Mã vạch SKU</th>
+                    <th>Sản phẩm</th>
+                    <th>Màu sắc</th>
+                    <th>Kích cỡ (Size)</th>
+                    <th>Giá bán (VNĐ)</th>
+                    <th>Tồn kho thực tế</th>
+                    <th class="text-center">Cập nhật nhanh</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% skuList.forEach(sku => { %>
+                    <tr id="sku-row-<%= sku.maSKU %>">
+                        <td><code><%= sku.maVachSKU %></code></td>
+                        <td>
+                            <strong class="d-block"><%= sku.tenSanPham %></strong>
+                            <small class="text-muted"><%= sku.tenDanhMuc %></small>
+                        </td>
+                        <td><span class="badge bg-secondary-subtle text-secondary px-2 py-1"><%= sku.mauSac %></span></td>
+                        <td><span class="badge bg-dark px-2 py-1">Size <%= sku.kichCo %></span></td>
+                        <td style="width: 140px;">
+                            <input type="number" class="form-control form-control-sm" id="price-<%= sku.maSKU %>" value="<%= sku.giaBan %>" step="1000">
+                        </td>
+                        <td style="width: 120px;">
+                            <input type="number" class="form-control form-control-sm <%= sku.soLuongTon <= 10 ? 'border-danger text-danger fw-bold' : '' %>" id="stock-<%= sku.maSKU %>" value="<%= sku.soLuongTon %>" min="0">
+                        </td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-primary btn-sm px-3" onclick="saveSKU(<%= sku.maSKU %>)">
+                                <i class="fa-solid fa-floppy-disk me-1"></i> Lưu
+                            </button>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    async function saveSKU(maSKU) {
+        const giaBan = document.getElementById('price-' + maSKU).value;
+        const soLuongTon = document.getElementById('stock-' + maSKU).value;
+
+        try {
+            const res = await fetch('/api/admin/sku/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maSKU, giaBan, soLuongTon })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert('✅ Đã lưu thông tin SKU thành công!');
+                location.reload();
+            } else {
+                alert('Lỗi: ' + data.message);
+            }
+        } catch (e) {
+            alert('Lỗi kết nối: ' + e.message);
+        }
+    }
+</script>
+
+<%- include('footer') %>

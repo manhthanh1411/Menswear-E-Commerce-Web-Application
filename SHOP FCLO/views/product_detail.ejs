@@ -1,0 +1,636 @@
+<%- include('partials/header') %>
+
+<div class="container py-4">
+    <!-- BREADCRUMB -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+            <li class="breadcrumb-item"><a href="/products?category=<%= sanPham.maDanhMuc %>" class="text-decoration-none"><%= sanPham.tenDanhMuc %></a></li>
+            <li class="breadcrumb-item active" aria-current="page"><%= sanPham.tenSanPham %></li>
+        </ol>
+    </nav>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-5">
+        <div class="row g-4">
+            <!-- HÌNH ẢNH SẢN PHẨM (TỰ ĐỔI ẢNH KHI CHỌN MÀU) -->
+            <div class="col-lg-5">
+                <div class="border rounded-3 overflow-hidden bg-light position-relative" style="min-height: 480px; display: flex; align-items: center; justify-content: center;">
+                    <span class="badge bg-dark position-absolute top-0 start-0 m-3 px-3 py-2 fs-6 shadow-sm"><%= sanPham.kieuDang %></span>
+                    <button type="button" class="btn btn-light position-absolute top-0 end-0 m-3 rounded-circle shadow-sm" id="btnWishlist" onclick="toggleWishlist(<%= sanPham.maSanPham %>)" title="Thêm vào danh sách yêu thích">
+                        <i class="fa-regular fa-heart text-danger fs-5"></i>
+                    </button>
+                    <img id="mainProductImage" src="<%= sanPham.hinhAnhChinh || 'https://images.unsplash.com/photo-1625910513413-7ec532f8fc71?auto=format&fit=crop&w=800&q=80' %>" alt="<%= sanPham.tenSanPham %>" class="img-fluid rounded-3" style="width: 100%; height: 480px; object-fit: cover; transition: opacity 0.3s ease;">
+                </div>
+            </div>
+
+            <!-- THÔNG TIN VÀ CHỌN BIẾN THỂ SKU -->
+            <div class="col-lg-7">
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="text-muted small text-uppercase fw-semibold"><%= sanPham.thuongHieu %> • <%= sanPham.tenDanhMuc %></span>
+                    <a href="#productTabs" onclick="document.getElementById('reviews-tab').click();" class="text-decoration-none text-warning small">
+                        <i class="fa-solid fa-star"></i> 
+                        <%= (typeof reviewsData !== 'undefined' && reviewsData.tongDanhGia > 0) ? reviewsData.diemTrungBinh : '5.0' %> 
+                        (<%= (typeof reviewsData !== 'undefined' && reviewsData.tongDanhGia) ? reviewsData.tongDanhGia : 0 %> đánh giá)
+                        <% if (typeof reviewsData !== 'undefined' && reviewsData.tongDanhGia > 0 && reviewsData.fitPercentages.vuaVan > 0) { %>
+                            • <span class="text-success fw-bold"><i class="fa-solid fa-circle-check"></i> <%= reviewsData.fitPercentages.vuaVan %>% phản hồi vừa vặn</span>
+                        <% } %>
+                    </a>
+                </div>
+                <h2 class="fw-bold text-dark mb-2"><%= sanPham.tenSanPham %></h2>
+
+                <!-- GIÁ BÁN HIỂN THỊ -->
+                <div class="d-flex align-items-baseline gap-3 mb-3 flex-wrap">
+                    <% const giaGocInit = sanPham.danhSachBienThe[0] ? sanPham.danhSachBienThe[0].giaBan : 0; %>
+                    <% if (sanPham.phanTramGiam && sanPham.phanTramGiam > 0) { 
+                        const giaGiamInit = Math.round(giaGocInit * (100 - sanPham.phanTramGiam) / 100);
+                    %>
+                        <span class="fs-2 fw-bold text-primary" id="displayPrice">
+                            <%= new Intl.NumberFormat('vi-VN').format(giaGiamInit) %>đ
+                        </span>
+                        <del class="fs-5 text-muted" id="displayOriginalPrice"><%= new Intl.NumberFormat('vi-VN').format(giaGocInit) %>đ</del>
+                        <span class="badge rounded-pill px-3 py-2 fw-bold" style="background-color: #f97316; color: #fff; font-size: 0.85rem;">-<%= sanPham.phanTramGiam %>%</span>
+                    <% } else { %>
+                        <span class="fs-2 fw-bold text-danger" id="displayPrice">
+                            <%= new Intl.NumberFormat('vi-VN').format(giaGocInit) %>đ
+                        </span>
+                    <% } %>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Còn hàng trong kho</span>
+                    <span class="badge bg-warning-subtle text-dark border px-2 py-1"><i class="fa-solid fa-rotate me-1 text-warning"></i>Đổi size 7 ngày</span>
+                </div>
+
+                <hr class="my-3">
+
+                <!-- 1. CHỌN MÀU SẮC (TỰ ĐỔI ẢNH THEO MÀU) -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold small text-dark d-flex justify-content-between">
+                        <span>1. Chọn Màu sắc: <strong id="selectedColorText" class="text-primary"></strong></span>
+                    </label>
+                    <div class="d-flex flex-wrap gap-2" id="colorOptionsContainer">
+                        <% sanPham.mauSacList.forEach((mau, idx) => { %>
+                            <button type="button" class="color-badge-btn <%= idx === 0 ? 'active' : '' %>" data-color="<%= mau %>">
+                                <i class="fa-solid fa-circle me-1 small opacity-75"></i> <%= mau %>
+                            </button>
+                        <% }) %>
+                    </div>
+                </div>
+
+                <!-- 2. CHỌN KÍCH CỠ (SIZE) & NÚT SIZE ADVISOR -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-bold small text-dark mb-0">
+                            2. Chọn Kích cỡ (Size): <strong id="selectedSizeText" class="text-primary"></strong>
+                        </label>
+                        <!-- NÚT GỌI SIZE ADVISOR NGAY TẠI TRANG -->
+                        <button type="button" class="btn-size-advisor" data-bs-toggle="modal" data-bs-target="#sizeAdvisorModal">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Tư vấn chọn Size (AI Advisor)
+                        </button>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2" id="sizeOptionsContainer">
+                        <!-- Render dynamic qua JS dựa vào màu đã chọn -->
+                    </div>
+
+                    <!-- Tồn kho SKU -->
+                    <div class="mt-2 small text-muted" id="skuStockStatus">
+                        Tồn kho thực tế: <strong class="text-dark" id="displayStock">0</strong> cái có sẵn tại kho
+                    </div>
+                </div>
+
+                <!-- 3. CHỌN SỐ LƯỢNG VÀ NÚT MUA -->
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="input-group" style="width: 130px;">
+                        <button class="btn btn-outline-secondary" type="button" id="btnMinusQty">-</button>
+                        <input type="number" class="form-control text-center fw-bold" id="inputQuantity" value="1" min="1" max="99">
+                        <button class="btn btn-outline-secondary" type="button" id="btnPlusQty">+</button>
+                    </div>
+
+                    <button type="button" class="btn btn-primary-fclo btn-lg flex-grow-1 shadow" id="btnAddToCart">
+                        <i class="fa-solid fa-cart-plus me-2"></i> Thêm vào giỏ hàng
+                    </button>
+                </div>
+
+                <!-- THÔNG TIN ĐẶC TÍNH SẢN PHẨM -->
+                <div class="bg-light p-3 rounded-3 small border">
+                    <div class="row g-2">
+                        <div class="col-6"><strong>Chất liệu:</strong> <%= sanPham.chatLieu || '100% Cotton Compact' %></div>
+                        <div class="col-6"><strong>Phom dáng:</strong> <%= sanPham.kieuDang %></div>
+                        <div class="col-6"><strong>Mã sản phẩm:</strong> SP#<%= sanPham.maSanPham %></div>
+                        <div class="col-6"><strong>Mã phân loại:</strong> <code id="displaySkuCode" class="text-primary">...</code></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABS CHI TIẾT: THÔNG SỐ SIZE CHART, MÔ TẢ & CHÍNH SÁCH BẢO HÀNH -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-5">
+        <ul class="nav nav-tabs border-bottom mb-4" id="productTabs" role="tablist">
+            <li class="nav-item">
+                <button class="nav-link active fw-bold" id="desc-tab" data-bs-toggle="tab" data-bs-target="#descContent">
+                    <i class="fa-solid fa-circle-info me-1"></i> Mô tả chi tiết
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold text-dark" id="sizechart-tab" data-bs-toggle="tab" data-bs-target="#sizechartContent">
+                    <i class="fa-solid fa-ruler-combined me-1 text-warning"></i> Bảng thông số Size (Size Chart)
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold text-dark" id="policy-tab" data-bs-toggle="tab" data-bs-target="#policyContent">
+                    <i class="fa-solid fa-rotate me-1 text-success"></i> Chính sách đổi size 7 ngày
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-bold text-dark" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviewsContent">
+                    <i class="fa-solid fa-star me-1 text-warning"></i> Đánh giá & Phản hồi Size (<%= (typeof reviewsData !== 'undefined' && reviewsData.tongDanhGia) ? reviewsData.tongDanhGia : 0 %>)
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- TAB 1: MÔ TẢ -->
+            <div class="tab-pane fade show active text-secondary" id="descContent" style="line-height: 1.8;">
+                <p><%= sanPham.moTaChiTiet || 'Sản phẩm thời trang nam cao cấp FCLO Menswear, chất liệu sợi cao cấp, thấm hút mồ hôi tối đa, đường may phẳng êm ái khi tiếp xúc với da.' %></p>
+                <h6 class="fw-bold text-dark mt-3">Đặc tính nổi bật:</h6>
+                <ul>
+                    <li>Vải dệt công nghệ sợi kép không bai dão, giữ form chuẩn sau 50 lần giặt máy.</li>
+                    <li>Khả năng co giãn 4 chiều linh hoạt khi vận động, chơi thể thao hoặc đi làm công sở.</li>
+                    <li>Bo cổ dệt chống quăn mép, tôn gương mặt nam tính và lịch lãm.</li>
+                </ul>
+            </div>
+
+            <!-- TAB 2: SIZE CHART (BẢNG THÔNG SỐ CHUẨN NAM VIỆT NAM) -->
+            <div class="tab-pane fade" id="sizechartContent">
+                <p class="text-muted small mb-3">Bảng số đo chuẩn (cm) áp dụng cho phom dáng <strong><%= sanPham.kieuDang %></strong> của FCLO Menswear:</p>
+                <div class="table-responsive">
+                    <table class="table table-bordered text-center align-middle">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Kích cỡ (Size)</th>
+                                <th>Chiều cao (cm)</th>
+                                <th>Cân nặng (kg)</th>
+                                <th>Vòng ngực (cm)</th>
+                                <th>Dài áo (cm)</th>
+                                <th>Rộng vai (cm)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="<%= sanPham.kichCoList.includes('S') ? 'table-warning fw-bold' : '' %>">
+                                <td>Size S</td>
+                                <td>155 - 165</td>
+                                <td>48 - 56</td>
+                                <td>92 - 95</td>
+                                <td>66</td>
+                                <td>41</td>
+                            </tr>
+                            <tr class="<%= sanPham.kichCoList.includes('M') ? 'table-warning fw-bold' : '' %>">
+                                <td>Size M</td>
+                                <td>164 - 172</td>
+                                <td>57 - 65</td>
+                                <td>96 - 99</td>
+                                <td>68</td>
+                                <td>43</td>
+                            </tr>
+                            <tr class="<%= sanPham.kichCoList.includes('L') ? 'table-warning fw-bold' : '' %>">
+                                <td>Size L</td>
+                                <td>170 - 178</td>
+                                <td>66 - 74</td>
+                                <td>100 - 103</td>
+                                <td>70</td>
+                                <td>45</td>
+                            </tr>
+                            <tr class="<%= sanPham.kichCoList.includes('XL') ? 'table-warning fw-bold' : '' %>">
+                                <td>Size XL</td>
+                                <td>175 - 183</td>
+                                <td>75 - 82</td>
+                                <td>104 - 108</td>
+                                <td>72</td>
+                                <td>47</td>
+                            </tr>
+                            <tr class="<%= sanPham.kichCoList.includes('XXL') ? 'table-warning fw-bold' : '' %>">
+                                <td>Size XXL</td>
+                                <td>178 - 188</td>
+                                <td>83 - 92</td>
+                                <td>109 - 114</td>
+                                <td>74</td>
+                                <td>49</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 3: CHÍNH SÁCH ĐỔI TRẢ -->
+            <div class="tab-pane fade text-secondary" id="policyContent" style="line-height: 1.8;">
+                <h6 class="fw-bold text-dark">Chính sách đổi hàng 2 chiều tận nơi trong 7 ngày:</h6>
+                <ol>
+                    <li>Đổi size hoàn toàn miễn phí nếu khách hàng mặc bị rộng hoặc chật.</li>
+                    <li>Điều kiện: Sản phẩm còn nguyên tem mác của FCLO, chưa qua giặt tẩy và không có mùi lạ.</li>
+                    <li>Quy trình: Shipper sẽ mang size mới đến tận nhà giao cho bạn và thu hồi lại size cũ, bạn không cần phải ra bưu cục gửi hàng!</li>
+                </ol>
+            </div>
+
+            <!-- TAB 4: ĐÁNH GIÁ 5 SAO & ĐỘ VỪA VẶN SIZE (PROMPT 2) -->
+            <div class="tab-pane fade" id="reviewsContent">
+                <!-- THỐNG KÊ TỔNG QUAN -->
+                <div class="bg-light p-4 rounded-4 mb-4 border">
+                    <div class="row g-4 align-items-center">
+                        <!-- Điểm số trung bình -->
+                        <div class="col-md-3 text-center border-end">
+                            <div class="display-4 fw-bold text-dark"><%= (typeof reviewsData !== 'undefined' && reviewsData.tongDanhGia > 0) ? reviewsData.diemTrungBinh : '5.0' %></div>
+                            <div class="text-warning fs-5 mb-1">
+                                <% const score = (typeof reviewsData !== 'undefined' && reviewsData.tongDanhGia > 0) ? Math.round(reviewsData.diemTrungBinh) : 5; %>
+                                <% for(let s = 1; s <= 5; s++) { %>
+                                    <i class="fa-solid fa-star <%= s <= score ? '' : 'text-muted opacity-25' %>"></i>
+                                <% } %>
+                            </div>
+                            <div class="text-muted small"><%= (typeof reviewsData !== 'undefined' && reviewsData.tongDanhGia) ? reviewsData.tongDanhGia : 0 %> lượt đánh giá thực tế</div>
+                        </div>
+
+                        <!-- Biểu đồ phân bổ sao -->
+                        <div class="col-md-5 border-end pe-md-4">
+                            <h6 class="fw-bold small text-dark mb-2">Chi tiết số sao:</h6>
+                            <% for(let s = 5; s >= 1; s--) { 
+                                const count = (typeof reviewsData !== 'undefined' && reviewsData.starCounts) ? reviewsData.starCounts[s] : 0;
+                                const percent = (typeof reviewsData !== 'undefined' && reviewsData.starPercentages) ? reviewsData.starPercentages[s] : 0;
+                            %>
+                                <div class="d-flex align-items-center gap-2 mb-1 small">
+                                    <span style="width: 45px;"><%= s %> <i class="fa-solid fa-star text-warning small"></i></span>
+                                    <div class="progress flex-grow-1" style="height: 8px;">
+                                        <div class="progress-bar bg-warning" role="progressbar" style="width: <%= percent %>%;"></div>
+                                    </div>
+                                    <span class="text-muted" style="width: 35px; text-align: right;"><%= count %></span>
+                                </div>
+                            <% } %>
+                        </div>
+
+                        <!-- Thước đo độ vừa vặn Size (Size Fit Meter) -->
+                        <div class="col-md-4 ps-md-3">
+                            <h6 class="fw-bold small text-dark mb-2"><i class="fa-solid fa-ruler-horizontal text-primary me-1"></i> Phản hồi độ vừa vặn Size:</h6>
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-success fw-semibold"><i class="fa-solid fa-circle-check me-1"></i> Vừa vặn chuẩn:</span>
+                                    <strong class="text-success"><%= (typeof reviewsData !== 'undefined' && reviewsData.fitPercentages) ? reviewsData.fitPercentages.vuaVan : 100 %>%</strong>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-success" style="width: <%= (typeof reviewsData !== 'undefined' && reviewsData.fitPercentages) ? reviewsData.fitPercentages.vuaVan : 100 %>%;"></div>
+                                </div>
+                            </div>
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-warning fw-semibold"><i class="fa-solid fa-circle-exclamation me-1"></i> Hơi chật (khuyên +1 size):</span>
+                                    <strong class="text-warning"><%= (typeof reviewsData !== 'undefined' && reviewsData.fitPercentages) ? reviewsData.fitPercentages.hoiChat : 0 %>%</strong>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-warning" style="width: <%= (typeof reviewsData !== 'undefined' && reviewsData.fitPercentages) ? reviewsData.fitPercentages.hoiChat : 0 %>%;"></div>
+                                </div>
+                            </div>
+                            <div>
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span class="text-info fw-semibold"><i class="fa-solid fa-circle-question me-1"></i> Hơi rộng (khuyên -1 size):</span>
+                                    <strong class="text-info"><%= (typeof reviewsData !== 'undefined' && reviewsData.fitPercentages) ? reviewsData.fitPercentages.hoiRong : 0 %>%</strong>
+                                </div>
+                                <div class="progress" style="height: 8px;">
+                                    <div class="progress-bar bg-info" style="width: <%= (typeof reviewsData !== 'undefined' && reviewsData.fitPercentages) ? reviewsData.fitPercentages.hoiRong : 0 %>%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH CÁC BÀI ĐÁNH GIÁ -->
+                <div class="reviews-list">
+                    <% if (typeof reviewsData !== 'undefined' && reviewsData.danhSach && reviewsData.danhSach.length > 0) { %>
+                        <% reviewsData.danhSach.forEach(item => { %>
+                            <div class="p-3 border rounded-3 mb-3 bg-white shadow-sm">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="avatar-circle bg-dark text-white fw-bold d-flex align-items-center justify-content-center rounded-circle" style="width: 38px; height: 38px;">
+                                            <%= item.hoTen.charAt(0).toUpperCase() %>
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark"><%= item.hoTen %></div>
+                                            <div class="small text-muted">
+                                                <i class="fa-regular fa-clock me-1"></i><%= new Date(item.ngayTao).toLocaleDateString('vi-VN') %>
+                                                <span class="text-success ms-2"><i class="fa-solid fa-circle-check"></i> Đã mua hàng tại FCLO</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="text-warning small">
+                                        <% for(let s = 1; s <= 5; s++) { %>
+                                            <i class="fa-solid fa-star <%= s <= item.soSao ? '' : 'text-muted opacity-25' %>"></i>
+                                        <% } %>
+                                    </div>
+                                </div>
+
+                                <div class="mb-2 d-flex flex-wrap gap-2">
+                                    <% if (item.phanLoaiDaMua) { %>
+                                        <span class="badge bg-light text-dark border">Phân loại: <%= item.phanLoaiDaMua %></span>
+                                    <% } %>
+                                    <span class="badge <%= item.danhGiaSize === 'VUA_VAN' ? 'bg-success-subtle text-success border border-success' : (item.danhGiaSize === 'HOI_CHAT' ? 'bg-warning-subtle text-dark border border-warning' : 'bg-info-subtle text-info border border-info') %>">
+                                        <i class="fa-solid fa-tags me-1"></i> Độ vừa: 
+                                        <%= item.danhGiaSize === 'VUA_VAN' ? 'Vừa vặn chuẩn form' : (item.danhGiaSize === 'HOI_CHAT' ? 'Hơi chật' : 'Hơi rộng') %>
+                                    </span>
+                                </div>
+
+                                <p class="mb-0 text-secondary" style="line-height: 1.6;"><%= item.noiDung || 'Khách hàng không để lại nhận xét bằng chữ.' %></p>
+                            </div>
+                        <% }) %>
+                    <% } else { %>
+                        <div class="text-center py-5 bg-light rounded-4">
+                            <i class="fa-regular fa-comment-dots fa-3x text-muted mb-3 opacity-50"></i>
+                            <h6 class="fw-bold text-dark">Chưa có đánh giá nào cho sản phẩm này</h6>
+                            <p class="text-muted small mb-0">Khách hàng sau khi nhận hàng và hoàn thành đơn hàng có thể vào mục <strong>Chi tiết đơn hàng</strong> để đánh giá và nhận ưu đãi!</p>
+                        </div>
+                    <% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- GỢI Ý PHỐI ĐỒ (MIX & MATCH - USE CASE 1.2) -->
+    <% if (typeof mixMatchProducts !== 'undefined' && mixMatchProducts.length > 0) { %>
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-5 bg-light border border-warning">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+            <div>
+                <span class="badge bg-warning text-dark px-3 py-1 fw-bold text-uppercase mb-1">Gợi ý Stylist</span>
+                <h4 class="fw-bold mb-0 text-dark"><i class="fa-solid fa-vest-patches text-warning me-2"></i>GỢI Ý PHỐI ĐỒ CHUẨN PHONG CÁCH (MIX & MATCH)</h4>
+            </div>
+            <button type="button" class="btn btn-dark btn-sm rounded-pill px-3 fw-bold shadow-sm" onclick="addMixMatchCombo()">
+                <i class="fa-solid fa-layer-group text-warning me-1"></i> Mua cả bộ (Thêm tất cả vào giỏ)
+            </button>
+        </div>
+        <p class="text-muted small mb-4">Các chuyên gia thời trang FCLO khuyên bạn nên phối mẫu này cùng với các sản phẩm thực tế dưới đây để tạo nên vẻ ngoài hoàn hảo:</p>
+
+        <div class="row g-3 align-items-center">
+            <% mixMatchProducts.forEach((item, idx) => { 
+                const gGoc = item.minGia || 0;
+                const gGiam = item.phanTramGiam > 0 ? Math.round(gGoc * (100 - item.phanTramGiam) / 100) : gGoc;
+            %>
+                <% if (idx === 1) { %>
+                    <div class="col-md-2 text-center fs-3 text-warning d-none d-md-block">
+                        <i class="fa-solid fa-plus"></i>
+                    </div>
+                <% } %>
+                <div class="col-md-5">
+                    <div class="d-flex align-items-center justify-content-between gap-3 bg-white p-3 rounded-3 shadow-sm h-100">
+                        <div class="d-flex align-items-center gap-3 overflow-hidden">
+                            <a href="/product/<%= item.maSanPham %>" class="flex-shrink-0">
+                                <img src="<%= item.hinhAnhChinh || '/images/default.jpg' %>" alt="<%= item.tenSanPham %>" class="rounded border object-fit-cover" style="width: 80px; height: 80px;">
+                            </a>
+                            <div class="overflow-hidden">
+                                <span class="badge bg-secondary-subtle text-dark mb-1"><%= item.tenDanhMuc %></span>
+                                <a href="/product/<%= item.maSanPham %>" class="text-decoration-none d-block fw-bold text-dark text-truncate" title="<%= item.tenSanPham %>"><%= item.tenSanPham %></a>
+                                <div>
+                                    <span class="text-danger fw-bold"><%= new Intl.NumberFormat('vi-VN').format(gGiam) %>đ</span>
+                                    <% if (item.phanTramGiam > 0) { %>
+                                        <del class="text-muted small ms-1"><%= new Intl.NumberFormat('vi-VN').format(gGoc) %>đ</del>
+                                        <span class="badge rounded-pill ms-1" style="background-color: #f97316; color: #fff; font-size: 0.65rem;">-<%= item.phanTramGiam %>%</span>
+                                    <% } %>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-outline-dark btn-sm rounded-pill flex-shrink-0 fw-semibold" onclick="addSingleMixItem(<%= item.firstSKU %>, '<%= item.tenSanPham.replace(/'/g, '') %>')" title="Thêm nhanh vào giỏ">
+                            <i class="fa-solid fa-cart-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+    <% } %>
+
+    <!-- SẢN PHẨM LIÊN QUAN -->
+    <% if (relatedProducts && relatedProducts.length > 0) { %>
+        <div class="mb-4">
+            <h4 class="fw-bold mb-3">SẢN PHẨM CÙNG DANH MỤC</h4>
+            <div class="row g-3">
+                <% relatedProducts.forEach(prod => { %>
+                    <div class="col-6 col-md-3">
+                        <div class="product-card">
+                            <div class="product-img-wrapper">
+                                <span class="product-badge"><%= prod.kieuDang %></span>
+                                <% if (prod.hinhAnhChinh) { %>
+                                    <img src="<%= prod.hinhAnhChinh %>" alt="<%= prod.tenSanPham %>" loading="lazy">
+                                <% } else { %>
+                                    <div class="d-flex align-items-center justify-content-center h-100 bg-secondary bg-opacity-10 text-secondary">
+                                        <i class="fa-solid fa-shirt fa-3x opacity-25"></i>
+                                    </div>
+                                <% } %>
+                            </div>
+                            <div class="product-body">
+                                <a href="/product/<%= prod.maSanPham %>" class="product-title" title="<%= prod.tenSanPham %>">
+                                    <%= prod.tenSanPham %>
+                                </a>
+                                <div class="product-price mt-auto">
+                                    <%= new Intl.NumberFormat('vi-VN').format(prod.minGia || 0) %>đ
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% }) %>
+            </div>
+        </div>
+    <% } %>
+</div>
+
+<!-- DỮ LIỆU SKU ĐỂ JAVASCRIPT XỬ LÝ MA TRẬN BIẾN THỂ -->
+<script>
+    const skuList = <%- JSON.stringify(sanPham.danhSachBienThe) %>;
+    let selectedColor = "<%= sanPham.mauSacList[0] || '' %>";
+    let selectedSize = "";
+    let currentSKU = null;
+
+    function renderSizesForColor(color, shouldChangeImage = false) {
+        const sizeContainer = document.getElementById('sizeOptionsContainer');
+        sizeContainer.innerHTML = '';
+
+        const availableSKUs = skuList.filter(s => s.mauSac === color);
+        
+        if (availableSKUs.length > 0) {
+            // Chỉ đổi ảnh khi người dùng thực sự bấm đổi màu sắc (shouldChangeImage = true)
+            if (shouldChangeImage) {
+                const targetImg = availableSKUs[0].hinhAnhMau || "<%= sanPham.hinhAnhChinh || '' %>";
+                if (targetImg) {
+                    const mainImg = document.getElementById('mainProductImage');
+                    mainImg.style.opacity = '0.4';
+                    setTimeout(() => {
+                        mainImg.src = targetImg;
+                        mainImg.style.opacity = '1';
+                    }, 150);
+                }
+            }
+
+            availableSKUs.forEach((sku, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `size-badge-btn ${idx === 0 ? 'active' : ''}`;
+                btn.dataset.size = sku.kichCo;
+                btn.dataset.skuid = sku.maSKU;
+                btn.dataset.stock = sku.soLuongTon;
+                btn.dataset.price = sku.giaBan;
+                btn.dataset.code = sku.maVachSKU;
+                btn.innerHTML = `Size ${sku.kichCo} <small class="text-muted">(${sku.soLuongTon})</small>`;
+
+                btn.onclick = function() {
+                    document.querySelectorAll('.size-badge-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    selectSKU(sku);
+                };
+
+                sizeContainer.appendChild(btn);
+            });
+
+            // Mặc định chọn size đầu tiên
+            selectSKU(availableSKUs[0]);
+        }
+    }
+
+    const phanTramGiamSP = <%= sanPham.phanTramGiam || 0 %>;
+
+    function selectSKU(sku) {
+        currentSKU = sku;
+        selectedSize = sku.kichCo;
+        document.getElementById('selectedColorText').innerText = sku.mauSac;
+        document.getElementById('selectedSizeText').innerText = sku.kichCo;
+        document.getElementById('displayStock').innerText = sku.soLuongTon;
+        const giaGoc = sku.giaBan || 0;
+        const giaSauGiam = phanTramGiamSP > 0 ? Math.round(giaGoc * (100 - phanTramGiamSP) / 100) : giaGoc;
+        document.getElementById('displayPrice').innerText = new Intl.NumberFormat('vi-VN').format(giaSauGiam) + 'đ';
+        const origEl = document.getElementById('displayOriginalPrice');
+        if (origEl) origEl.innerText = new Intl.NumberFormat('vi-VN').format(giaGoc) + 'đ';
+        document.getElementById('displaySkuCode').innerText = sku.maVachSKU;
+
+        const addBtn = document.getElementById('btnAddToCart');
+        if (sku.soLuongTon <= 0) {
+            addBtn.disabled = true;
+            addBtn.innerHTML = '<i class="fa-solid fa-ban me-2"></i> Tạm hết hàng';
+        } else {
+            addBtn.disabled = false;
+            addBtn.innerHTML = '<i class="fa-solid fa-cart-plus me-2"></i> Thêm vào giỏ hàng';
+        }
+    }
+
+    // Sự kiện đổi màu
+    document.querySelectorAll('.color-badge-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.color-badge-btn').forEach(b => b.classList.remove('active'));
+            this.classList.add('active');
+            selectedColor = this.dataset.color;
+            renderSizesForColor(selectedColor, true); // true: người dùng chủ động bấm đổi màu -> mới đổi ảnh
+        });
+    });
+
+    // Số lượng
+    document.getElementById('btnMinusQty').onclick = () => {
+        const inp = document.getElementById('inputQuantity');
+        if (parseInt(inp.value) > 1) inp.value = parseInt(inp.value) - 1;
+    };
+    document.getElementById('btnPlusQty').onclick = () => {
+        const inp = document.getElementById('inputQuantity');
+        if (currentSKU && parseInt(inp.value) < currentSKU.soLuongTon) {
+            inp.value = parseInt(inp.value) + 1;
+        }
+    };
+
+    // Thêm vào giỏ hàng AJAX với Toast Notification (Prompt 3)
+    document.getElementById('btnAddToCart').onclick = async () => {
+        if (!currentSKU) {
+            showToast('Vui lòng chọn đầy đủ màu sắc và kích cỡ!', 'warning', 'Chưa chọn phân loại');
+            return;
+        }
+
+        const soLuong = parseInt(document.getElementById('inputQuantity').value) || 1;
+        try {
+            const res = await fetch('/api/cart/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maSKU: currentSKU.maSKU, soLuong })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                showToast(`
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <span>Đã thêm <strong>${soLuong}</strong> món vào giỏ hàng!</span>
+                        <a href="/cart" class="btn btn-dark btn-sm text-nowrap fw-bold">Xem giỏ <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                    </div>
+                `, 'success', 'Thêm giỏ hàng thành công');
+            } else {
+                if (res.status === 401) {
+                    location.href = '/login?redirect=' + encodeURIComponent(location.pathname);
+                } else {
+                    showToast(data.message || 'Lỗi thêm vào giỏ hàng!', 'danger', 'Không thể thêm');
+                }
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối máy chủ: ' + e.message, 'danger', 'Lỗi kết nối');
+        }
+    };
+
+    function toggleWishlist(maSanPham) {
+        const heart = document.querySelector('#btnWishlist i');
+        if (heart.classList.contains('fa-regular')) {
+            heart.classList.remove('fa-regular');
+            heart.classList.add('fa-solid');
+            showToast('Đã thêm sản phẩm vào danh sách yêu thích!', 'success', 'Yêu thích');
+        } else {
+            heart.classList.remove('fa-solid');
+            heart.classList.add('fa-regular');
+            showToast('Đã xóa khỏi danh sách yêu thích.', 'info', 'Yêu thích');
+        }
+    }
+
+    // Khởi tạo ban đầu
+    renderSizesForColor(selectedColor);
+
+    const mixMatchSkuIds = <%- JSON.stringify((typeof mixMatchProducts !== 'undefined' ? mixMatchProducts : []).map(m => m.firstSKU).filter(Boolean)) %>;
+
+    async function addSingleMixItem(maSKU, tenSP) {
+        try {
+            const res = await fetch('/api/cart/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maSKU, soLuong: 1 })
+            });
+            if (res.status === 401) {
+                location.href = '/login?redirect=' + encodeURIComponent(location.pathname);
+                return;
+            }
+            const data = await res.json();
+            if (data.success) {
+                showToast(`Đã thêm <strong>${tenSP}</strong> vào giỏ hàng!`, 'success', 'Mix & Match');
+            } else {
+                showToast(data.message || 'Không thể thêm vào giỏ!', 'danger');
+            }
+        } catch (e) {
+            showToast('Lỗi kết nối: ' + e.message, 'danger');
+        }
+    }
+
+    async function addMixMatchCombo() {
+        const list = [];
+        if (currentSKU && currentSKU.maSKU) list.push(currentSKU.maSKU);
+        mixMatchSkuIds.forEach(id => list.push(id));
+        if (list.length === 0) return;
+
+        try {
+            for (const maSKU of list) {
+                const res = await fetch('/api/cart/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ maSKU, soLuong: 1 })
+                });
+                if (res.status === 401) {
+                    location.href = '/login?redirect=' + encodeURIComponent(location.pathname);
+                    return;
+                }
+            }
+            showToast(`Đã thêm cả bộ <strong>${list.length} sản phẩm</strong> Mix & Match vào giỏ hàng! <a href="/cart" class="btn btn-dark btn-sm ms-2">Xem giỏ</a>`, 'success', 'Mua cả bộ thành công');
+        } catch (e) {
+            showToast('Lỗi kết nối: ' + e.message, 'danger');
+        }
+    }
+</script>
+
+<%- include('partials/footer') %>

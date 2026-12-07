@@ -1,0 +1,59 @@
+<%- include('../partials/header') %>
+
+<div class="container py-5" style="max-width: 520px;">
+    <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold"><i class="fa-solid fa-user-plus text-warning me-2"></i>ĐĂNG KÝ TÀI KHOẢN</h3>
+            <p class="text-muted small">Tạo tài khoản để nhận ưu đãi và mua sắm thời trang nam</p>
+        </div>
+
+        <% if (error) { %>
+            <div class="alert alert-danger py-2 small mb-3">
+                <i class="fa-solid fa-circle-exclamation me-1"></i> <%= error %>
+            </div>
+        <% } %>
+
+        <form action="/register" method="POST">
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Họ và tên <span class="text-danger">*</span></label>
+                <input type="text" name="hoTen" class="form-control" placeholder="VD: Nguyễn Văn Nam" required>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Địa chỉ Email <span class="text-danger">*</span></label>
+                <input type="email" name="email" class="form-control" placeholder="VD: name@example.com" required>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Mật khẩu <span class="text-danger">*</span></label>
+                    <input type="password" name="matKhau" class="form-control" placeholder="Tối thiểu 6 ký tự" required>
+                </div>
+                <div class="col-6">
+                    <label class="form-label small fw-semibold">Xác nhận mật khẩu <span class="text-danger">*</span></label>
+                    <input type="password" name="xacNhanMatKhau" class="form-control" placeholder="Nhập lại mật khẩu" required>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+                <input type="tel" name="soDienThoai" class="form-control" placeholder="VD: 0987654321" required>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label small fw-semibold">Địa chỉ giao hàng mặc định</label>
+                <input type="text" name="diaChi" class="form-control" placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+            </div>
+
+            <button type="submit" class="btn btn-primary-fclo w-100 py-2 fw-bold mb-3">
+                ĐĂNG KÝ NGAY
+            </button>
+        </form>
+
+        <div class="text-center small text-muted">
+            Đã có tài khoản? <a href="/login" class="text-primary fw-semibold text-decoration-none">Đăng nhập</a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

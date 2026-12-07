@@ -1,0 +1,62 @@
+<%- include('../partials/header') %>
+
+<div class="container py-5" style="max-width: 480px;">
+    <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5">
+        <div class="text-center mb-4">
+            <h3 class="fw-bold"><i class="fa-solid fa-shirt text-warning me-2"></i>ĐĂNG NHẬP</h3>
+            <p class="text-muted small">Chào mừng bạn quay trở lại với FCLO Menswear</p>
+        </div>
+
+        <% if (error) { %>
+            <div class="alert alert-danger py-2 small mb-3">
+                <i class="fa-solid fa-circle-exclamation me-1"></i> <%= error %>
+            </div>
+        <% } %>
+
+        <form action="/login" method="POST">
+            <input type="hidden" name="redirect" value="<%= redirect %>">
+
+            <div class="mb-3">
+                <label class="form-label small fw-semibold">Địa chỉ Email</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="fa-solid fa-envelope text-muted"></i></span>
+                    <input type="email" name="email" class="form-control" placeholder="admin@fclo.vn hoặc khachhang@gmail.com" required value="khachhang@gmail.com">
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <label class="form-label small fw-semibold mb-0">Mật khẩu</label>
+                    <a href="#" class="small text-muted text-decoration-none">Quên mật khẩu?</a>
+                </div>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="fa-solid fa-lock text-muted"></i></span>
+                    <input type="password" name="matKhau" class="form-control" placeholder="Nhập mật khẩu (123456)" required value="123456">
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary-fclo w-100 py-2 fw-bold mb-3">
+                ĐĂNG NHẬP
+            </button>
+        </form>
+
+        <div class="text-center small text-muted">
+            Chưa có tài khoản? <a href="/register" class="text-primary fw-semibold text-decoration-none">Đăng ký ngay</a>
+        </div>
+
+        <hr class="my-4">
+
+        <!-- GỢI Ý ĐĂNG NHẬP NHANH CHO GIẢNG VIÊN / NGƯỜI CHẤM ĐỒ ÁN -->
+        <div class="bg-light p-3 rounded-3 small">
+            <div class="fw-bold text-dark mb-1"><i class="fa-solid fa-key me-1 text-warning"></i>Tài khoản kiểm thử đồ án:</div>
+            <div class="text-muted">Mật khẩu chung: <code>123456</code></div>
+            <div class="mt-2 d-flex flex-column gap-1">
+                <span>• <strong>Admin:</strong> <code>admin@fclo.vn</code></span>
+                <span>• <strong>Nhân viên kho:</strong> <code>staff@fclo.vn</code></span>
+                <span>• <strong>Khách hàng:</strong> <code>khachhang@gmail.com</code></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,153 @@
+<%- include('partials/header') %>
+
+<div class="container py-5" style="max-width: 680px;">
+    <div class="card border-0 shadow-lg rounded-4 p-4 p-md-5 text-center">
+        <!-- HEADER THANH TOÁN -->
+        <div class="mb-4">
+            <span class="badge bg-warning text-dark px-3 py-2 fw-bold text-uppercase mb-2">Cổng thanh toán VietQR</span>
+            <h3 class="fw-bold mb-1">QUÉT MÃ ĐỂ THANH TOÁN</h3>
+            <p class="text-muted small">Đơn hàng <strong>#<%= donHang.maDonHang %></strong> • Mở bất kỳ App ngân hàng nào để quét mã</p>
+        </div>
+
+        <!-- ĐỒNG HỒ ĐẾM NGƯỢC 15 PHÚT & AUTO POLLING STATUS -->
+        <div class="d-flex justify-content-center flex-wrap gap-2 mb-4">
+            <div class="alert alert-warning py-2 mb-0 d-inline-block rounded-pill px-4 small">
+                <i class="fa-solid fa-clock me-1 text-danger"></i> Mã QR có hiệu lực trong: <strong id="countdownTimer" class="text-danger fs-6">15:00</strong>
+            </div>
+            <div class="alert alert-info py-2 mb-0 d-inline-block rounded-pill px-3 small border-0 bg-info-subtle text-info-emphasis">
+                <span class="spinner-grow spinner-grow-sm me-1 text-primary"></span> Hệ thống đang tự động lắng nghe giao dịch...
+            </div>
+        </div>
+
+        <!-- KHUNG ẢNH VIETQR -->
+        <div class="p-3 bg-white border border-2 border-primary rounded-4 shadow-sm mx-auto mb-4" style="max-width: 320px;">
+            <img src="<%= vietQR.qrUrl %>" alt="Mã VietQR" class="img-fluid rounded-3" style="width: 100%;">
+            <div class="small text-muted mt-2 fw-semibold">
+                <i class="fa-solid fa-camera me-1"></i> Quét bằng camera hoặc App Banking
+            </div>
+        </div>
+
+        <!-- THÔNG TIN CHUYỂN KHOẢN CHI TIẾT (KÈM NÚT COPY) -->
+        <div class="bg-light p-3 rounded-3 text-start mb-4 small">
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                <span class="text-muted">Ngân hàng thụ hưởng:</span>
+                <strong class="text-dark"><%= vietQR.bankId %> (Ngân hàng Quân Đội)</strong>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                <span class="text-muted">Số tài khoản:</span>
+                <div class="d-flex align-items-center gap-2">
+                    <strong class="text-primary fs-6" id="textAccountNo"><%= vietQR.accountNo %></strong>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="copyText('textAccountNo')">Copy</button>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                <span class="text-muted">Chủ tài khoản:</span>
+                <strong class="text-dark"><%= vietQR.accountName %></strong>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1 border-bottom">
+                <span class="text-muted">Số tiền thanh toán:</span>
+                <strong class="text-danger fs-6"><%= new Intl.NumberFormat('vi-VN').format(vietQR.amount) %>đ</strong>
+            </div>
+            <div class="d-flex justify-content-between align-items-center py-1">
+                <span class="text-muted">Nội dung chuyển khoản:</span>
+                <div class="d-flex align-items-center gap-2">
+                    <strong class="text-danger fs-6" id="textContent"><%= vietQR.content %></strong>
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="copyText('textContent')">Copy</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- NÚT MÔ PHỎNG XÁC NHẬN THANH TOÁN (WEBHOOK DEMO ĐỒ ÁN) -->
+        <button type="button" id="btnConfirmPaid" class="btn btn-success btn-lg w-100 py-3 fw-bold text-uppercase shadow mb-3" onclick="confirmPayment(<%= donHang.maDonHang %>)">
+            <i class="fa-solid fa-circle-check me-2"></i> Tôi đã hoàn tất chuyển khoản
+        </button>
+
+        <a href="/profile" class="text-muted small text-decoration-none">
+            <i class="fa-solid fa-arrow-left me-1"></i> Để thanh toán sau, về trang quản lý đơn hàng
+        </a>
+    </div>
+</div>
+
+<script>
+    // 1. Đồng hồ đếm ngược 15 phút
+    let timeLeft = 15 * 60; // 15 phút
+    const timerElem = document.getElementById('countdownTimer');
+    const countdownInterval = setInterval(() => {
+        timeLeft--;
+        const minutes = Math.floor(timeLeft / 60);
+        const seconds = timeLeft % 60;
+        timerElem.innerText = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+        if (timeLeft <= 0) {
+            clearInterval(countdownInterval);
+            alert('Đã hết hạn 15 phút thanh toán! Theo chính sách hệ thống, đơn hàng sẽ được hủy để hoàn lại kho.');
+            location.href = '/profile';
+        }
+    }, 1000);
+
+    // 2. Hàm Copy Text
+    function copyText(elemId) {
+        const text = document.getElementById(elemId).innerText;
+        navigator.clipboard.writeText(text);
+        alert(`Đã sao chép: "${text}"`);
+    }
+
+    // 3. Hàm Xác nhận thanh toán (Mô phỏng Webhook thành công)
+    async function confirmPayment(maDonHang) {
+        const btn = document.getElementById('btnConfirmPaid');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span> Đang xác thực với ngân hàng...';
+
+        try {
+            const res = await fetch('/api/payment/confirm-vietqr', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maDonHang })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                alert('🎉 Ngân hàng đã xác nhận giao dịch thành công!\nĐơn hàng đã được chuyển sang trạng thái "Đang đóng gói".');
+                location.href = '/order-success/' + maDonHang;
+            } else {
+                alert('Lỗi: ' + data.message);
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-circle-check me-2"></i> Tôi đã hoàn tất chuyển khoản';
+            }
+        } catch (e) {
+            alert('Lỗi kết nối: ' + e.message);
+            btn.disabled = false;
+        }
+    }
+
+    // 4. CƠ CHẾ AUTO-POLLING TỰ ĐỘNG KIỂM TRA MỖI 3 GIÂY
+    // Khi ngân hàng hoặc admin xác nhận thanh toán -> Tự động chuyển trang ngay lập tức
+    const pollingInterval = setInterval(async () => {
+        try {
+            const res = await fetch('/api/payment/check-status/<%= donHang.maDonHang %>');
+            const data = await res.json();
+            if (data.success && data.daThanhToan) {
+                clearInterval(pollingInterval);
+                clearInterval(countdownInterval);
+                // Hiển thị thông báo và chuyển hướng
+                document.body.innerHTML += `
+                    <div style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); z-index: 9999; display: flex; align-items: center; justify-content: center; color: white; text-align: center;">
+                        <div class="p-5 bg-white text-dark rounded-4 shadow-lg" style="max-width: 450px;">
+                            <div class="text-success mb-3" style="font-size: 60px;"><i class="fa-solid fa-circle-check"></i></div>
+                            <h4 class="fw-bold mb-2">ĐÃ NHẬN ĐƯỢC TIỀN!</h4>
+                            <p class="text-muted small mb-3">Hệ thống đã tự động ghi nhận thanh toán VietQR thành công cho đơn hàng #<%= donHang.maDonHang %>.</p>
+                            <span class="spinner-border spinner-border-sm text-primary"></span> Đang chuyển hướng...
+                        </div>
+                    </div>
+                `;
+                setTimeout(() => {
+                    location.href = '/order-success/<%= donHang.maDonHang %>';
+                }, 1500);
+            }
+        } catch (e) {
+            // bỏ qua lỗi mạng tạm thời trong lúc polling
+        }
+    }, 3000);
+</script>
+
+<%- include('partials/footer') %>

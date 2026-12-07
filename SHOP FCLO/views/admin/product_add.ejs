@@ -1,0 +1,169 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="fa-solid fa-plus-circle text-primary me-2"></i>THÊM SẢN PHẨM MỚI & TỰ ĐỘNG SINH SKU</h3>
+        <p class="text-muted small mb-0">Theo Sơ đồ hoạt động 2.4: Tải ảnh từ máy tính $\rightarrow$ Chọn Màu và Size $\rightarrow$ Hệ thống tự sinh ma trận biến thể</p>
+    </div>
+    <a href="/admin/products" class="btn btn-outline-secondary btn-sm">Quay lại danh sách</a>
+</div>
+
+<% if (error) { %>
+    <div class="alert alert-danger py-2 small mb-3"><%= error %></div>
+<% } %>
+
+<!-- FORM CÓ ENCTYPE MULTIPART/FORM-DATA ĐỂ TẢI ẢNH THẬT -->
+<form action="/admin/product/add" method="POST" enctype="multipart/form-data">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3">1. Thông tin chung sản phẩm</h5>
+
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label small fw-semibold">Tên sản phẩm thời trang <span class="text-danger">*</span></label>
+                <input type="text" name="tenSanPham" class="form-control" required placeholder="VD: Áo Polo Nam FCLO Pique Cotton Mới">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Danh mục <span class="text-danger">*</span></label>
+                <select name="maDanhMuc" class="form-select" required>
+                    <% categories.forEach(cat => { %>
+                        <option value="<%= cat.maDanhMuc %>"><%= cat.tenDanhMuc %></option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Thương hiệu</label>
+                <input type="text" name="thuongHieu" class="form-control" value="FCLO Menswear">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Phom dáng (Fit)</label>
+                <select name="kieuDang" class="form-select">
+                    <option value="Regular" selected>Regular (Tiêu chuẩn)</option>
+                    <option value="Slimfit">Slimfit (Ôm body)</option>
+                    <option value="Oversize">Oversize (Rộng rãi)</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Chất liệu vải</label>
+                <input type="text" name="chatLieu" class="form-control" placeholder="VD: 95% Cotton Cá Sấu + 5% Spandex">
+            </div>
+
+            <!-- CHỌN ẢNH TỪ MÁY TÍNH KÈM PREVIEW (MULTER UPLOAD) -->
+            <div class="col-md-12">
+                <label class="form-label small fw-semibold">Hình ảnh sản phẩm (Tải lên từ máy tính) <span class="text-danger">*</span></label>
+                <input type="file" name="hinhAnhChinh" class="form-control" accept="image/*" onchange="previewImage(this)">
+                <small class="text-muted">Hỗ trợ các định dạng: JPG, PNG, WEBP (Tối đa 5MB). Nếu không chọn sẽ áp dụng ảnh mặc định.</small>
+
+                <div class="mt-3" id="previewContainer" style="display: none;">
+                    <div class="small fw-bold text-muted mb-1">Xem trước ảnh đại diện:</div>
+                    <img id="imagePreview" src="#" alt="Preview" class="rounded border shadow-sm" style="max-width: 200px; max-height: 250px; object-fit: cover;">
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Mô tả chi tiết</label>
+                <textarea name="moTaChiTiet" class="form-control" rows="3" placeholder="Đặc tính sản phẩm, hướng dẫn giặt ủi..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3">2. Thiết lập Ma trận Biến thể SKU (Màu sắc x Kích cỡ)</h5>
+
+        <div class="row g-3 mb-4">
+            <div class="col-12">
+                <label class="form-label small fw-bold">Chọn các Màu sắc và tải ảnh đại diện cho từng màu:</label>
+                <div class="row g-3" id="colorOptionsBox">
+                    <% const defaultColors = [
+                        { name: 'Đen', checked: true },
+                        { name: 'Trắng', checked: true },
+                        { name: 'Xanh Navy', checked: true },
+                        { name: 'Be', checked: false },
+                        { name: 'Xám', checked: false },
+                        { name: 'Nâu', checked: false }
+                    ]; %>
+                    <% defaultColors.forEach((color, index) => { %>
+                        <div class="col-md-6 col-lg-4">
+                            <div class="p-3 border rounded-3 bg-light h-100">
+                                <div class="form-check mb-2">
+                                    <input type="checkbox" name="mauSac" value="<%= color.name %>" <%= color.checked ? 'checked' : '' %> class="form-check-input color-checkbox" id="checkColor_<%= index %>" onchange="toggleColorUpload('<%= index %>')">
+                                    <label class="form-check-label fw-bold text-dark" for="checkColor_<%= index %>">
+                                        <i class="fa-solid fa-circle me-1 small text-secondary"></i> Màu <%= color.name %>
+                                    </label>
+                                </div>
+                                <div id="uploadWrap_<%= index %>" style="<%= color.checked ? '' : 'display: none;' %>">
+                                    <label class="small text-muted d-block mb-1">Ảnh cho màu <%= color.name %>:</label>
+                                    <input type="file" name="hinhAnhMau_<%= color.name %>" class="form-control form-control-sm" accept="image/*" onchange="previewColorImage(this, 'previewColorImg_<%= index %>')">
+                                    <div class="mt-2 text-center" id="previewBox_<%= index %>" style="display: none;">
+                                        <img id="previewColorImg_<%= index %>" src="#" class="rounded border shadow-sm" style="max-height: 110px; max-width: 100%; object-fit: cover;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+
+            <div class="col-md-12 mt-3">
+                <label class="form-label small fw-bold">Chọn các Kích cỡ (Size):</label>
+                <div class="d-flex flex-wrap gap-3">
+                    <label class="form-check"><input type="checkbox" name="kichCo" value="S" checked class="form-check-input"> Size S</label>
+                    <label class="form-check"><input type="checkbox" name="kichCo" value="M" checked class="form-check-input"> Size M</label>
+                    <label class="form-check"><input type="checkbox" name="kichCo" value="L" checked class="form-check-input"> Size L</label>
+                    <label class="form-check"><input type="checkbox" name="kichCo" value="XL" checked class="form-check-input"> Size XL</label>
+                    <label class="form-check"><input type="checkbox" name="kichCo" value="XXL" class="form-check-input"> Size XXL</label>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Giá bán chung cho các SKU (VNĐ)</label>
+                <input type="number" name="giaBan" class="form-control" value="289000" step="1000" required>
+            </div>
+
+            <div class="col-md-6">
+                <label class="form-label small fw-semibold">Số lượng nhập ban đầu cho mỗi SKU</label>
+                <input type="number" name="soLuongNhap" class="form-control" value="25" min="1" required>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100 py-3 fw-bold">
+            <i class="fa-solid fa-floppy-disk me-2"></i> Lưu sản phẩm & Tự động tạo ma trận SKU
+        </button>
+    </div>
+</form>
+
+<script>
+    function previewImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('imagePreview').src = e.target.result;
+                document.getElementById('previewContainer').style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function toggleColorUpload(index) {
+        const checkbox = document.getElementById('checkColor_' + index);
+        const uploadWrap = document.getElementById('uploadWrap_' + index);
+        uploadWrap.style.display = checkbox.checked ? 'block' : 'none';
+    }
+
+    function previewColorImage(input, previewImgId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = document.getElementById(previewImgId);
+                img.src = e.target.result;
+                img.parentElement.style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+
+<%- include('footer') %>

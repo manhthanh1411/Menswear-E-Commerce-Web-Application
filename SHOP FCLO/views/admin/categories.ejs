@@ -1,0 +1,188 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="fa-solid fa-folder text-primary me-2"></i>QUẢN LÝ DANH MỤC THỜI TRANG NAM</h3>
+        <p class="text-muted small mb-0">Quản lý các nhóm sản phẩm (Áo Polo, Sơ Mi, Quần Tây, Áo Khoác...)</p>
+    </div>
+    <a href="/admin/products" class="btn btn-outline-secondary btn-sm">Quay lại Quản lý sản phẩm</a>
+</div>
+
+<div class="row g-4">
+    <!-- FORM THÊM DANH MỤC MỚI -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 20px;">
+            <h5 class="fw-bold mb-3"><i class="fa-solid fa-plus-circle text-warning me-2"></i>Thêm Danh Mục Mới</h5>
+
+            <form id="formAddCategory" onsubmit="addCategory(event)">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Tên danh mục thời trang <span class="text-danger">*</span></label>
+                    <input type="text" id="addTenDanhMuc" class="form-control" placeholder="VD: Phụ Kiện Nam (Thắt lưng, Ví)" required>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label small fw-bold">Mô tả danh mục</label>
+                    <textarea id="addMoTa" class="form-control" rows="3" placeholder="Đặc tính sản phẩm thuộc nhóm này..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Danh Mục
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- DANH SÁCH DANH MỤC HIỆN CÓ -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+            <h5 class="fw-bold mb-3">Danh Sách Danh Mục Hiện Tại</h5>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                    <thead class="table-light small text-uppercase">
+                        <tr>
+                            <th>Mã</th>
+                            <th>Tên danh mục</th>
+                            <th>Mô tả</th>
+                            <th class="text-center">Số SP</th>
+                            <th class="text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% categories.forEach(cat => { %>
+                            <tr>
+                                <td><strong>#<%= cat.maDanhMuc %></strong></td>
+                                <td><strong class="text-dark"><%= cat.tenDanhMuc %></strong></td>
+                                <td><small class="text-muted"><%= cat.moTa || 'Chưa có mô tả' %></small></td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary-subtle text-primary border px-2 py-1">
+                                        <%= cat.soLuongSanPham || 0 %> sản phẩm
+                                    </span>
+                                </td>
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center gap-1">
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" onclick="openEditModal(<%= cat.maDanhMuc %>, '<%= cat.tenDanhMuc.replace(/'/g, "\\'") %>', '<%= (cat.moTa || '').replace(/'/g, "\\'") %>')">
+                                            <i class="fa-solid fa-pen"></i> Sửa
+                                        </button>
+                                        <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" onclick="deleteCategory(<%= cat.maDanhMuc %>, <%= cat.soLuongSanPham || 0 %>)">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL SỬA DANH MỤC -->
+<div class="modal fade" id="modalEditCategory" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2 text-warning"></i>Chỉnh Sửa Danh Mục</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" id="editMaDanhMuc">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Tên danh mục <span class="text-danger">*</span></label>
+                    <input type="text" id="editTenDanhMuc" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Mô tả danh mục</label>
+                    <textarea id="editMoTa" class="form-control" rows="3"></textarea>
+                </div>
+                <button type="button" class="btn btn-primary w-100 fw-bold py-2" onclick="saveEditCategory()">
+                    Lưu Thay Đổi
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function addCategory(e) {
+        e.preventDefault();
+        const tenDanhMuc = document.getElementById('addTenDanhMuc').value;
+        const moTa = document.getElementById('addMoTa').value;
+
+        try {
+            const res = await fetch('/api/admin/category/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ tenDanhMuc, moTa })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Lỗi: ' + data.message);
+            }
+        } catch (err) {
+            alert('Lỗi: ' + err.message);
+        }
+    }
+
+    function openEditModal(maDanhMuc, tenDanhMuc, moTa) {
+        document.getElementById('editMaDanhMuc').value = maDanhMuc;
+        document.getElementById('editTenDanhMuc').value = tenDanhMuc;
+        document.getElementById('editMoTa').value = moTa;
+        new bootstrap.Modal(document.getElementById('modalEditCategory')).show();
+    }
+
+    async function saveEditCategory() {
+        const maDanhMuc = document.getElementById('editMaDanhMuc').value;
+        const tenDanhMuc = document.getElementById('editTenDanhMuc').value;
+        const moTa = document.getElementById('editMoTa').value;
+
+        try {
+            const res = await fetch('/api/admin/category/edit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maDanhMuc, tenDanhMuc, moTa })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Lỗi: ' + data.message);
+            }
+        } catch (err) {
+            alert('Lỗi: ' + err.message);
+        }
+    }
+
+    async function deleteCategory(maDanhMuc, soLuongSP) {
+        if (soLuongSP > 0) {
+            alert(`⚠️ Không thể xóa danh mục này vì đang có ${soLuongSP} sản phẩm bên trong! Bạn cần chuyển hoặc xóa sản phẩm trước.`);
+            return;
+        }
+
+        if (!confirm('Bạn có chắc chắn muốn xóa danh mục này?')) return;
+
+        try {
+            const res = await fetch('/api/admin/category/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ maDanhMuc })
+            });
+            const data = await res.json();
+            if (data.success) {
+                alert(data.message);
+                location.reload();
+            } else {
+                alert('Lỗi: ' + data.message);
+            }
+        } catch (err) {
+            alert('Lỗi: ' + err.message);
+        }
+    }
+</script>
+
+<%- include('footer') %>

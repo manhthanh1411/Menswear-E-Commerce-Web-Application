@@ -1,0 +1,76 @@
+<!-- MODAL SIZE ADVISOR (TƯ VẤN CHỌN SIZE THÔNG MINH) -->
+<div class="modal fade" id="sizeAdvisorModal" tabindex="-1" aria-labelledby="sizeAdvisorLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold" id="sizeAdvisorLabel">
+                    <i class="fa-solid fa-wand-magic-sparkles text-warning me-2"></i>Size Advisor - Tư vấn chọn Size
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-3">
+                    Hệ thống sẽ dựa trên chỉ số nhân trắc học và phom dáng thiết kế của FCLO để đề xuất kích cỡ vừa vặn nhất cho bạn!
+                </p>
+
+                <div class="row g-3">
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Chiều cao (cm) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" id="advisorHeight" class="form-control" placeholder="VD: 172" min="140" max="210" value="172">
+                            <span class="input-group-text">cm</span>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Cân nặng (kg) <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <input type="number" id="advisorWeight" class="form-control" placeholder="VD: 66" min="40" max="130" value="66">
+                            <span class="input-group-text">kg</span>
+                        </div>
+                    </div>
+
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Phom dáng sản phẩm</label>
+                        <select id="advisorForm" class="form-select">
+                            <option value="Regular" selected>Regular (Tiêu chuẩn)</option>
+                            <option value="Slimfit">Slimfit (Ôm dáng)</option>
+                            <option value="Oversize">Oversize (Rộng rãi)</option>
+                        </select>
+                    </div>
+
+                    <div class="col-6">
+                        <label class="form-label fw-semibold small">Sở thích mặc</label>
+                        <select id="advisorFit" class="form-select">
+                            <option value="vua_van" selected>Vừa vặn (Chuẩn)</option>
+                            <option value="om_vua">Ôm body</option>
+                            <option value="rong_rai">Thoải mái / Rộng</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-4">
+                    <button type="button" id="btnRunAdvisor" class="btn btn-dark w-100 py-2 fw-semibold" onclick="submitSizeAdvisor()">
+                        ✨ Tính toán kích cỡ tối ưu
+                    </button>
+                </div>
+
+                <!-- KHUNG KẾT QUẢ TƯ VẤN -->
+                <div id="advisorResultBox" class="d-none mt-4 p-3 bg-light rounded-3 border border-warning">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="text-muted small">Kích cỡ đề xuất cho bạn:</span>
+                        <span class="badge bg-warning text-dark px-3 py-2 fs-6 fw-bold" id="advisorRecommendedSize">Size L</span>
+                    </div>
+                    <div class="small text-muted mb-2">
+                        Chỉ số thể hình (BMI): <strong id="advisorBmi">22.3</strong>
+                    </div>
+                    <p class="small text-secondary mb-3" id="advisorReason">
+                        Vóc dáng cân đối, Size L giúp cử động vai và ngực thoải mái nhất.
+                    </p>
+                    <button type="button" id="btnApplyRecommendedSize" class="btn btn-warning btn-sm w-100 fw-semibold">
+                        Áp dụng Size này ngay
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

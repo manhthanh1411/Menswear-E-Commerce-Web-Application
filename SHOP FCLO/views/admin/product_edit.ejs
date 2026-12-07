@@ -1,0 +1,232 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="fa-solid fa-pen-to-square text-primary me-2"></i>CHỈNH SỬA SẢN PHẨM</h3>
+        <p class="text-muted small mb-0">Cập nhật thông tin chi tiết, thay đổi ảnh đại diện và chỉnh sửa biến thể SKU</p>
+    </div>
+    <a href="/admin/products" class="btn btn-outline-secondary btn-sm">Quay lại danh sách</a>
+</div>
+
+<% if (error) { %>
+    <div class="alert alert-danger py-2 small mb-3"><%= error %></div>
+<% } %>
+
+<form action="/admin/product/edit/<%= sanPham.maSanPham %>" method="POST" enctype="multipart/form-data">
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3">1. Thông tin chung sản phẩm</h5>
+
+        <div class="row g-3">
+            <div class="col-md-8">
+                <label class="form-label small fw-semibold">Tên sản phẩm thời trang <span class="text-danger">*</span></label>
+                <input type="text" name="tenSanPham" class="form-control" required value="<%= sanPham.tenSanPham %>">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Danh mục <span class="text-danger">*</span></label>
+                <select name="maDanhMuc" class="form-select" required>
+                    <% categories.forEach(cat => { %>
+                        <option value="<%= cat.maDanhMuc %>" <%= sanPham.maDanhMuc === cat.maDanhMuc ? 'selected' : '' %>>
+                            <%= cat.tenDanhMuc %>
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Thương hiệu</label>
+                <input type="text" name="thuongHieu" class="form-control" value="<%= sanPham.thuongHieu %>">
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Phom dáng (Fit)</label>
+                <select name="kieuDang" class="form-select">
+                    <option value="Regular" <%= sanPham.kieuDang === 'Regular' ? 'selected' : '' %>>Regular (Tiêu chuẩn)</option>
+                    <option value="Slimfit" <%= sanPham.kieuDang === 'Slimfit' ? 'selected' : '' %>>Slimfit (Ôm body)</option>
+                    <option value="Oversize" <%= sanPham.kieuDang === 'Oversize' ? 'selected' : '' %>>Oversize (Rộng rãi)</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Chất liệu vải</label>
+                <input type="text" name="chatLieu" class="form-control" value="<%= sanPham.chatLieu || '' %>">
+            </div>
+
+            <!-- CHỌN ẢNH THAY THẾ (MULTER UPLOAD) -->
+            <div class="col-md-12">
+                <label class="form-label small fw-semibold">Ảnh đại diện sản phẩm</label>
+                <div class="d-flex align-items-center gap-4 mb-2">
+                    <div>
+                        <div class="small text-muted mb-1">Ảnh hiện tại:</div>
+                        <img src="<%= sanPham.hinhAnhChinh || 'https://images.unsplash.com/photo-1625910513413-7ec532f8fc71?auto=format&fit=crop&w=800&q=80' %>" class="rounded border shadow-sm" style="width: 100px; height: 120px; object-fit: cover;">
+                    </div>
+                    <div class="flex-grow-1">
+                        <label class="form-label small fw-semibold">Chọn ảnh mới để thay thế (nếu muốn):</label>
+                        <input type="file" name="hinhAnhChinh" class="form-control" accept="image/*" onchange="previewEditImage(this)">
+                        <small class="text-muted">Hỗ trợ JPG, PNG, WEBP (Tối đa 5MB). Để trống nếu muốn giữ nguyên ảnh cũ.</small>
+                    </div>
+                </div>
+
+                <div class="mt-2" id="editPreviewContainer" style="display: none;">
+                    <div class="small fw-bold text-success mb-1">Ảnh mới được chọn:</div>
+                    <img id="editImagePreview" src="#" alt="Preview" class="rounded border shadow-sm" style="max-width: 150px; max-height: 180px; object-fit: cover;">
+                </div>
+            </div>
+
+            <div class="col-12">
+                <label class="form-label small fw-semibold">Mô tả chi tiết</label>
+                <textarea name="moTaChiTiet" class="form-control" rows="4"><%= sanPham.moTaChiTiet || '' %></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. QUẢN LÝ MÀU SẮC & HÌNH ẢNH THEO TỪNG MÀU (SỬA MÀU + THÊM MÀU MỚI) -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-2">2. Quản lý Màu sắc & Hình ảnh theo từng Màu</h5>
+        <p class="text-muted small mb-3">Bạn có thể sửa tên màu, đổi ảnh riêng cho từng màu hiện có hoặc thêm màu sắc mới ngay bên dưới:</p>
+
+        <div class="row g-3 mb-4">
+            <% 
+            const colorMap = {};
+            sanPham.danhSachBienThe.forEach(sku => {
+                if (!colorMap[sku.mauSac]) {
+                    colorMap[sku.mauSac] = sku.hinhAnhMau || sanPham.hinhAnhChinh;
+                }
+            });
+            Object.keys(colorMap).forEach((colorName, idx) => { 
+                const currentImg = colorMap[colorName];
+            %>
+                <div class="col-md-6 col-lg-4">
+                    <div class="p-3 border rounded-3 bg-light h-100">
+                        <div class="mb-2">
+                            <label class="small fw-bold text-dark mb-1"><i class="fa-solid fa-palette me-1 text-primary"></i>Tên màu:</label>
+                            <input type="hidden" name="oldColorNames" value="<%= colorName %>">
+                            <input type="text" name="newColorNames" class="form-control form-control-sm fw-semibold" value="<%= colorName %>" required>
+                        </div>
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <img src="<%= currentImg || '/images/default.jpg' %>" id="colorImg_<%= idx %>" class="rounded border shadow-sm object-fit-cover" style="width: 70px; height: 85px;">
+                            <div class="flex-grow-1">
+                                <label class="small text-muted d-block mb-1">Tải ảnh mới cho màu này:</label>
+                                <input type="file" name="hinhAnhMau_<%= idx %>" class="form-control form-control-sm" accept="image/*" onchange="previewColorEditImage(this, 'colorImg_<%= idx %>')">
+                            </div>
+                        </div>
+                        <small class="text-muted" style="font-size: 0.72rem;">Áp dụng cho tất cả các size của màu này.</small>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+
+        <!-- THÊM MÀU SẮC MỚI NGAY TRONG MỤC 2 -->
+        <div class="p-3 border rounded-3 bg-success bg-opacity-10 border-success border-opacity-25">
+            <h6 class="fw-bold mb-2 text-success"><i class="fa-solid fa-plus-circle me-1"></i>Thêm Màu sắc mới (Tùy chọn)</h6>
+            <div class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label small fw-semibold">Tên màu mới</label>
+                    <input type="text" name="newColorName" class="form-control form-control-sm" placeholder="VD: Xanh Rêu, Nâu Đất...">
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Ảnh cho màu mới</label>
+                    <input type="file" name="newColorImage" class="form-control form-control-sm" accept="image/*" onchange="previewNewColorImage(this)">
+                    <div class="mt-2" id="newColorPreviewBox" style="display: none;">
+                        <img id="newColorPreviewImg" src="#" class="rounded border shadow-sm" style="height: 60px; width: 60px; object-fit: cover;">
+                    </div>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label small fw-semibold">Giá bán (VNĐ) & Tồn kho</label>
+                    <div class="input-group input-group-sm">
+                        <input type="number" name="newColorPrice" class="form-control" value="<%= sanPham.danhSachBienThe[0] ? sanPham.danhSachBienThe[0].giaBan : 299000 %>" step="1000" placeholder="Giá">
+                        <input type="number" name="newColorStock" class="form-control" value="20" min="0" placeholder="Tồn">
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label small fw-semibold me-3">Chọn các Size cho màu mới:</label>
+                    <div class="d-inline-flex flex-wrap gap-3">
+                        <label class="form-check"><input type="checkbox" name="newColorSizes" value="S" class="form-check-input"> Size S</label>
+                        <label class="form-check"><input type="checkbox" name="newColorSizes" value="M" checked class="form-check-input"> Size M</label>
+                        <label class="form-check"><input type="checkbox" name="newColorSizes" value="L" checked class="form-check-input"> Size L</label>
+                        <label class="form-check"><input type="checkbox" name="newColorSizes" value="XL" checked class="form-check-input"> Size XL</label>
+                        <label class="form-check"><input type="checkbox" name="newColorSizes" value="XXL" class="form-check-input"> Size XXL</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. DANH SÁCH BIẾN THỂ SKU CỦA SẢN PHẨM -->
+    <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h5 class="fw-bold mb-3">3. Điều chỉnh Giá bán & Tồn kho các Biến thể SKU</h5>
+        <p class="text-muted small mb-3">Cập nhật trực tiếp giá bán và số lượng tồn kho từng Màu $\times$ Size cho sản phẩm này:</p>
+
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle text-center">
+                <thead class="table-light small text-uppercase">
+                    <tr>
+                        <th>Mã SKU</th>
+                        <th>Màu sắc</th>
+                        <th>Kích cỡ</th>
+                        <th style="width: 180px;">Giá bán (VNĐ)</th>
+                        <th style="width: 140px;">Tồn kho thực tế</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <% sanPham.danhSachBienThe.forEach(sku => { %>
+                        <tr>
+                            <td>
+                                <code><%= sku.maVachSKU %></code>
+                                <input type="hidden" name="skuIds" value="<%= sku.maSKU %>">
+                            </td>
+                            <td><span class="badge bg-secondary-subtle text-secondary"><%= sku.mauSac %></span></td>
+                            <td><span class="badge bg-dark">Size <%= sku.kichCo %></span></td>
+                            <td>
+                                <input type="number" name="skuPrices" class="form-control form-control-sm text-end" value="<%= sku.giaBan %>" step="1000" required>
+                            </td>
+                            <td>
+                                <input type="number" name="skuStocks" class="form-control form-control-sm text-center <%= sku.soLuongTon <= 10 ? 'border-danger text-danger fw-bold' : '' %>" value="<%= sku.soLuongTon %>" min="0" required>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100 py-3 fw-bold mt-3">
+            <i class="fa-solid fa-floppy-disk me-2"></i> Lưu tất cả thay đổi sản phẩm & SKU
+        </button>
+    </div>
+</form>
+
+<script>
+    function previewEditImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('editImagePreview').src = e.target.result;
+                document.getElementById('editPreviewContainer').style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function previewColorEditImage(input, previewImgId) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById(previewImgId).src = e.target.result;
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    function previewNewColorImage(input) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('newColorPreviewImg').src = e.target.result;
+                document.getElementById('newColorPreviewBox').style.display = 'block';
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+
+<%- include('footer') %>

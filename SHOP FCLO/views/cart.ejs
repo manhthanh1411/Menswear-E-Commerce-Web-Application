@@ -1,0 +1,179 @@
+<%- include('partials/header') %>
+
+<div class="container py-4">
+    <h3 class="fw-bold mb-4"><i class="fa-solid fa-bag-shopping text-primary me-2"></i>GIỎ HÀNG CỦA BẠN</h3>
+
+    <% if (cart && cart.items && cart.items.length > 0) { %>
+        <div class="row g-4">
+            <!-- DANH SÁCH MẶT HÀNG TRONG GIỎ -->
+            <div class="col-lg-8">
+                <div class="card border-0 shadow-sm rounded-4 p-4">
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead class="text-muted small text-uppercase">
+                                <tr>
+                                    <th>Sản phẩm</th>
+                                    <th>Đơn giá</th>
+                                    <th>Số lượng</th>
+                                    <th>Thành tiền</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <% cart.items.forEach(item => { %>
+                                    <tr id="cart-row-<%= item.idChiTiet %>">
+                                        <td>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <a href="/product/<%= item.maSanPham %>" class="flex-shrink-0">
+                                                    <% if (item.hinhAnhMau) { %>
+                                                        <img src="<%= item.hinhAnhMau %>" alt="<%= item.tenSanPham %>" class="rounded border object-fit-cover" style="width: 65px; height: 75px;">
+                                                    <% } else { %>
+                                                        <div class="bg-light p-2 rounded text-center" style="width: 65px; height: 75px; display: flex; align-items: center; justify-content: center;">
+                                                            <i class="fa-solid fa-shirt text-secondary"></i>
+                                                        </div>
+                                                    <% } %>
+                                                </a>
+                                                <div>
+                                                    <a href="/product/<%= item.maSanPham %>" class="text-decoration-none fw-bold text-dark d-block">
+                                                        <%= item.tenSanPham %>
+                                                    </a>
+                                                    <small class="text-muted">
+                                                        Màu: <span class="badge bg-secondary-subtle text-secondary"><%= item.mauSac %></span> • 
+                                                        Size: <span class="badge bg-dark"><%= item.kichCo %></span>
+                                                    </small> <br>
+                                                    <small class="text-muted" style="font-size: 0.75rem;">Mã SP: <%= item.maVachSKU %></small>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="fw-semibold">
+                                            <%= new Intl.NumberFormat('vi-VN').format(item.giaBan) %>đ
+                                        </td>
+                                        <td>
+                                            <div class="input-group input-group-sm" style="width: 100px;">
+                                                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="updateQuantity(<%= item.idChiTiet %>, <%= item.soLuong - 1 %>)">-</button>
+                                                <input type="text" class="form-control text-center" value="<%= item.soLuong %>" readonly>
+                                                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="updateQuantity(<%= item.idChiTiet %>, <%= item.soLuong + 1 %>)">+</button>
+                                            </div>
+                                            <small class="text-muted" style="font-size: 0.7rem;">Còn <%= item.soLuongTon %> cái</small>
+                                        </td>
+                                        <td class="fw-bold text-danger">
+                                            <%= new Intl.NumberFormat('vi-VN').format(item.thanhTien) %>đ
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-link text-danger p-0" title="Xóa" onclick="removeItem(<%= item.idChiTiet %>)">
+                                                <i class="fa-solid fa-trash-can"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <% }) %>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top">
+                        <a href="/products" class="text-decoration-none text-primary small fw-semibold">
+                            <i class="fa-solid fa-arrow-left me-1"></i> Tiếp tục mua sắm
+                        </a>
+                        <span class="text-muted small">
+                            Tổng cộng <strong><%= cart.tongSoLuong %></strong> sản phẩm trong giỏ
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TỔNG KẾT & NÚT TIẾN HÀNH CHECKOUT -->
+            <div class="col-lg-4">
+                <div class="card border-0 shadow-sm rounded-4 p-4 sticky-top" style="top: 85px;">
+                    <h5 class="fw-bold mb-3">TÓM TẮT ĐƠN HÀNG</h5>
+
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Tạm tính:</span>
+                        <strong class="text-dark"><%= new Intl.NumberFormat('vi-VN').format(cart.tongTien) %>đ</strong>
+                    </div>
+
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Phí vận chuyển:</span>
+                        <span class="text-success fw-semibold">Miễn phí</span>
+                    </div>
+
+                    <hr>
+
+                    <div class="d-flex justify-content-between align-items-baseline mb-4">
+                        <span class="fw-bold">Tổng thanh toán:</span>
+                        <span class="fs-4 fw-bold text-danger"><%= new Intl.NumberFormat('vi-VN').format(cart.tongTien) %>đ</span>
+                    </div>
+
+                    <!-- NÚT TIẾN HÀNH ĐẶT HÀNG (SẼ KẾT NỐI VÀO PHASE 4 CHECKOUT) -->
+                    <a href="/checkout" class="btn btn-primary-fclo btn-lg w-100 py-3 fw-bold text-uppercase">
+                        Tiến hành Đặt hàng <i class="fa-solid fa-arrow-right ms-2"></i>
+                    </a>
+
+                    <div class="mt-4 p-3 bg-light rounded-3 small text-muted">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <i class="fa-solid fa-shield-halved text-success"></i>
+                            <span>Bảo mật thanh toán 100%</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-rotate text-warning"></i>
+                            <span>Hỗ trợ đổi size tận nhà trong 7 ngày</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    <% } else { %>
+        <!-- GIỎ HÀNG TRỐNG -->
+        <div class="text-center py-5 card border-0 shadow-sm rounded-4 p-5">
+            <i class="fa-solid fa-cart-shopping fa-4x text-muted opacity-25 mb-3"></i>
+            <h4 class="fw-bold">Giỏ hàng của bạn đang trống!</h4>
+            <p class="text-muted">Hãy lướt xem các mẫu quần áo nam mới nhất tại FCLO Menswear nhé.</p>
+            <div class="mt-3">
+                <a href="/products" class="btn btn-primary-fclo px-4 py-2">
+                    <i class="fa-solid fa-bag-shopping me-2"></i> Mua sắm ngay
+                </a>
+            </div>
+        </div>
+    <% } %>
+</div>
+
+<script>
+    async function updateQuantity(idChiTiet, soLuong) {
+        try {
+            const res = await fetch('/api/cart/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idChiTiet, soLuong })
+            });
+            const data = await res.json();
+            if (data.success) {
+                location.reload();
+            } else {
+                showToast(data.message, 'danger', 'Không thể cập nhật');
+            }
+        } catch (e) {
+            showToast('Lỗi cập nhật: ' + e.message, 'danger');
+        }
+    }
+
+    async function removeItem(idChiTiet) {
+        if (!confirm('Bạn có chắc muốn bỏ sản phẩm này khỏi giỏ hàng?')) return;
+        try {
+            const res = await fetch('/api/cart/remove', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ idChiTiet })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showToast('Đã xóa sản phẩm khỏi giỏ hàng', 'info');
+                setTimeout(() => location.reload(), 600);
+            } else {
+                showToast(data.message, 'danger');
+            }
+        } catch (e) {
+            showToast('Lỗi: ' + e.message, 'danger');
+        }
+    }
+</script>
+
+<%- include('partials/footer') %>
