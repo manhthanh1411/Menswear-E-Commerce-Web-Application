@@ -1,9 +1,9 @@
 # 🏪 SHOP FCLO MENSWEAR - HỆ THỐNG WEBSITE THỜI TRANG NAM  
-> Thiết kế và phát triển bám sát 100% 16 sơ đồ kiến trúc phần mềm: Use Case, Activity, Class, Sequence, State Machine, ERD, Component & Deployment Diagram.
+
 
 ---
 
-## 🌟 CÁC TÍNH NĂNG NỔI BẬT ĐẠT ĐIỂM TỐI ĐA
+## 🌟 CÁC TÍNH NĂNG NỔI BẬT 
 
 1. **Quản lý biến thể thời trang SKU:**
    - Mỗi sản phẩm gồm ma trận biến thể theo Màu sắc $\times$ Kích cỡ (S, M, L, XL), mỗi SKU có mã vạch riêng, giá riêng và quản lý tồn kho độc lập.
