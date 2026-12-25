@@ -334,6 +334,12 @@
                                 </div>
 
                                 <p class="mb-0 text-secondary" style="line-height: 1.6;"><%= item.noiDung || 'Khách hàng không để lại nhận xét bằng chữ.' %></p>
+                                <% if (item.phanHoiCuaHang) { %>
+                                    <div class="mt-2 p-2 px-3 rounded-3 bg-light border-start border-3 border-warning small">
+                                        <strong class="text-dark"><i class="fa-solid fa-store text-warning me-1"></i>Phản hồi từ FCLO Menswear:</strong>
+                                        <span class="text-secondary d-block mt-1"><%= item.phanHoiCuaHang %></span>
+                                    </div>
+                                <% } %>
                             </div>
                         <% }) %>
                     <% } else { %>
@@ -540,7 +546,15 @@
             return;
         }
 
-        const soLuong = parseInt(document.getElementById('inputQuantity').value) || 1;
+        const soLuong = parseInt(document.getElementById('inputQuantity').value, 10);
+        if (isNaN(soLuong) || soLuong <= 0) {
+            showToast('Số lượng phải lớn hơn hoặc bằng 1!', 'warning', 'Số lượng không hợp lệ');
+            return;
+        }
+        if (currentSKU && soLuong > currentSKU.soLuongTon) {
+            showToast(`Số lượng vượt quá tồn kho hiện tại (${currentSKU.soLuongTon} cái)!`, 'warning', 'Vượt tồn kho');
+            return;
+        }
         try {
             const res = await fetch('/api/cart/add', {
                 method: 'POST',

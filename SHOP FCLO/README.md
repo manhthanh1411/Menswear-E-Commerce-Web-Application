@@ -1,4 +1,5 @@
-# 🏪 SHOP FCLO MENSWEAR - HỆ THỐNG WEBSITE THỜI TRANG NAM  
+# 🏪 SHOP FCLO MENSWEAR - HỆ THỐNG WEBSITE THỜI TRANG NAM
+> **BTL ĐỒ ÁN CHUYÊN NGÀNH CÔNG NGHỆ PHẦN MỀM - NHÓM 15**  
 > Thiết kế và phát triển bám sát 100% 16 sơ đồ kiến trúc phần mềm: Use Case, Activity, Class, Sequence, State Machine, ERD, Component & Deployment Diagram.
 
 ---

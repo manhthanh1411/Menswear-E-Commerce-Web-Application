@@ -61,6 +61,8 @@ router.get('/admin/inventory', requireAdminOrStaff, AdminController.quanLyKhoSKU
 router.get('/admin/orders', requireAdminOrStaff, AdminController.danhSachDonHang);
 router.get('/admin/order/picklist/:id', requireAdminOrStaff, AdminController.inPhieuNhatHang);
 router.get('/admin/exchanges', requireAdminOrStaff, AdminController.danhSachDoiSize);
+router.get('/admin/reviews', requireAdminOrStaff, AdminController.danhSachDanhGia);
+router.post('/admin/reviews/reply', requireAdminOrStaff, AdminController.phanHoiDanhGia);
 
 // XUẤT BÁO CÁO DOANH THU & DÒNG TIỀN EXCEL (PROMPT 4)
 router.get('/admin/reports', requireAdminOrStaff, AdminController.trangBaoCaoThongKe);

@@ -57,6 +57,11 @@ class CartDAO {
      * Thêm biến thể SKU vào giỏ hàng (Kiểm tra tồn kho trước khi thêm)
      */
     static async themVaoGio(maNguoiDung, maSKU, soLuong = 1) {
+        const qty = parseInt(soLuong, 10);
+        if (isNaN(qty) || qty <= 0) {
+            throw new Error('Số lượng sản phẩm phải lớn hơn hoặc bằng 1!');
+        }
+        soLuong = qty;
         const soLuongThem = parseInt(soLuong) || 1;
 
         // 1. Kiểm tra tồn kho của SKU
@@ -109,7 +114,10 @@ class CartDAO {
      * Cập nhật số lượng mặt hàng trong giỏ
      */
     static async capNhatSoLuong(idChiTiet, soLuongMoi) {
-        const qty = parseInt(soLuongMoi);
+        const qty = parseInt(soLuongMoi, 10);
+        if (isNaN(qty) || qty <= 0) {
+            throw new Error('Số lượng cập nhật phải lớn hơn hoặc bằng 1!');
+        }
         if (qty <= 0) {
             await pool.query(`DELETE FROM ChiTietGioHang WHERE id = ?`, [idChiTiet]);
             return { success: true, message: 'Đã xóa sản phẩm khỏi giỏ hàng' };

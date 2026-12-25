@@ -83,6 +83,13 @@
                                 <a href="/product/<%= p.maSanPham %>" class="btn btn-outline-dark btn-sm py-1 px-2" target="_blank" title="Xem trên web khách">
                                     <i class="fa-solid fa-arrow-up-right-from-square"></i>
                                 </a>
+
+                                <!-- NÚT XÓA MỀM (KHÔNG ẢNH HƯỞNG DỮ LIỆU ĐƠN HÀNG) -->
+                                <% if (p.isAvailable === 1) { %>
+                                <button type="button" class="btn btn-outline-danger btn-sm py-1 px-2" onclick="toggleProduct(<%= p.maSanPham %>, 1)" title="Xóa khỏi cửa hàng (Giữ nguyên dữ liệu đơn hàng cũ)">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                                <% } %>
                             </div>
                         </td>
                     </tr>

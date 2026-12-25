@@ -15,6 +15,8 @@ class ReviewDAO {
                 dg.soSao,
                 dg.noiDung,
                 dg.danhGiaSize,
+                dg.phanHoiCuaHang,
+                dg.ngayPhanHoi,
                 dg.ngayTao,
                 nd.hoTen,
                 nd.email,

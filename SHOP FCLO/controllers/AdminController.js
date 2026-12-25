@@ -1070,6 +1070,42 @@ class AdminController {
             res.status(500).send('Lỗi máy chủ khi tạo báo cáo thống kê: ' + error.message);
         }
     }
+
+    /**
+     * NHÂN VIÊN / ADMIN: DANH SÁCH ĐÁNH GIÁ & PHẢN HỒI KHÁCH HÀNG
+     */
+    static async danhSachDanhGia(req, res) {
+        try {
+            const [reviews] = await pool.query(`
+                SELECT dg.*, sp.tenSanPham, sp.hinhAnhChinh, nd.hoTen, nd.email
+                FROM DanhGia dg
+                JOIN SanPham sp ON dg.maSanPham = sp.maSanPham
+                JOIN NguoiDung nd ON dg.maNguoiDung = nd.maNguoiDung
+                ORDER BY dg.ngayTao DESC
+            `);
+            res.render('admin/reviews', {
+                title: 'Quản Lý & Phản Hồi Đánh Giá Khách Hàng',
+                reviews,
+                user: req.session.user,
+                activeTab: 'reviews'
+            });
+        } catch (error) {
+            res.status(500).send('Lỗi tải danh sách đánh giá: ' + error.message);
+        }
+    }
+
+    static async phanHoiDanhGia(req, res) {
+        try {
+            const { maDanhGia, phanHoiCuaHang } = req.body;
+            await pool.query(
+                'UPDATE DanhGia SET phanHoiCuaHang = ?, ngayPhanHoi = NOW() WHERE maDanhGia = ?',
+                [(phanHoiCuaHang || '').trim(), maDanhGia]
+            );
+            res.redirect('/admin/reviews');
+        } catch (error) {
+            res.status(500).send('Lỗi gửi phản hồi đánh giá: ' + error.message);
+        }
+    }
 }
 
 module.exports = AdminController;

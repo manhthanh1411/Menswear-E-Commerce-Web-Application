@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Máy chủ: 127.0.0.1
--- Thời gian đã tạo: Th12 01, 2026 lúc 12:52 AM
+-- Thời gian đã tạo: Th12 23, 2026 lúc 04:52 AM
 -- Phiên bản máy phục vụ: 10.4.32-MariaDB
 -- Phiên bản PHP: 8.2.12
 
@@ -365,17 +365,21 @@ CREATE TABLE `danhgia` (
   `soSao` int(11) NOT NULL CHECK (`soSao` between 1 and 5),
   `noiDung` text DEFAULT NULL,
   `danhGiaSize` enum('VUA_VAN','HOI_CHAT','HOI_RONG') DEFAULT 'VUA_VAN',
-  `ngayTao` datetime DEFAULT current_timestamp()
+  `ngayTao` datetime DEFAULT current_timestamp(),
+  `phanHoiCuaHang` text DEFAULT NULL,
+  `ngayPhanHoi` datetime DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Đang đổ dữ liệu cho bảng `danhgia`
 --
 
-INSERT INTO `danhgia` (`maDanhGia`, `maSanPham`, `maNguoiDung`, `maDonHang`, `soSao`, `noiDung`, `danhGiaSize`, `ngayTao`) VALUES
-(1, 1, 3, 1001, 5, 'Chất vải thun cotton compact rất mịn mát, co giãn nhẹ và thấm hút mồ hôi tốt. Form áo chuẩn đẹp!', 'VUA_VAN', '2026-11-27 09:08:31'),
-(2, 2, 3, 1001, 5, 'Sơ mi Oxford đứng form, đường chỉ may kỹ càng, mặc đi làm rất sang trọng và lịch lãm.', 'VUA_VAN', '2026-11-28 09:08:31'),
-(3, 8, 3, 1003, 5, 'Tuyệt cú mèo mặc vào người yêu mê như điếu đổ', 'VUA_VAN', '2026-11-29 11:05:57');
+INSERT INTO `danhgia` (`maDanhGia`, `maSanPham`, `maNguoiDung`, `maDonHang`, `soSao`, `noiDung`, `danhGiaSize`, `ngayTao`, `phanHoiCuaHang`, `ngayPhanHoi`) VALUES
+(1, 1, 3, 1001, 5, 'Chất vải thun cotton compact rất mịn mát, co giãn nhẹ và thấm hút mồ hôi tốt. Form áo chuẩn đẹp!', 'VUA_VAN', '2026-11-27 09:08:31', NULL, NULL),
+(2, 2, 3, 1001, 5, 'Sơ mi Oxford đứng form, đường chỉ may kỹ càng, mặc đi làm rất sang trọng và lịch lãm.', 'VUA_VAN', '2026-11-28 09:08:31', NULL, NULL),
+(3, 8, 3, 1003, 5, 'Tuyệt cú mèo mặc vào người yêu mê như điếu đổ', 'VUA_VAN', '2026-11-29 11:05:57', NULL, NULL),
+(4, 7, 3, 1105, 5, '', 'VUA_VAN', '2026-12-21 15:03:49', NULL, NULL),
+(5, 5, 3, 1105, 1, 'mặc không vừa tư vấn như cứt', 'HOI_CHAT', '2026-12-21 15:06:45', 'chật thì mang trả đây không cần thfi thôi', '2026-12-21 15:14:07');
 
 -- --------------------------------------------------------
 
@@ -818,7 +822,7 @@ ALTER TABLE `chitietgiohang`
 -- AUTO_INCREMENT cho bảng `danhgia`
 --
 ALTER TABLE `danhgia`
-  MODIFY `maDanhGia` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `maDanhGia` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT cho bảng `danhmuc`

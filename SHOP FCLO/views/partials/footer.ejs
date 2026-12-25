@@ -57,6 +57,115 @@
 <!-- MODAL SIZE ADVISOR (DÙNG CHUNG TOÀN HỆ THỐNG) -->
 <%- include('size_advisor_modal') %>
 
+<!-- CHATBOT HỖ TRỢ KHÁCH HÀNG FCLO -->
+<div id="fcloChatbotWidget" style="position: fixed; bottom: 24px; right: 24px; z-index: 1050;">
+    <button type="button" id="fcloChatToggle" onclick="toggleFcloChat()" class="btn btn-dark rounded-circle shadow-lg d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; border: 2px solid #d97706;">
+        <i class="fa-solid fa-comments text-warning fs-4"></i>
+    </button>
+
+    <div id="fcloChatBox" class="card border-0 shadow-lg rounded-4 overflow-hidden d-none" style="position: absolute; bottom: 70px; right: 0; width: 340px; max-width: 90vw;">
+        <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center py-2 px-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-robot text-warning"></i>
+                <div>
+                    <div class="fw-bold small">FCLO AI Stylist</div>
+                    <div class="text-white-50" style="font-size: 0.7rem;">Hỗ trợ tư vấn 24/7</div>
+                </div>
+            </div>
+            <button type="button" class="btn-close btn-close-white btn-sm" onclick="toggleFcloChat()"></button>
+        </div>
+        <div id="fcloChatMessages" class="card-body bg-light p-3" style="height: 280px; overflow-y: auto; font-size: 0.85rem;">
+            <div class="bg-white p-2 rounded-3 shadow-sm mb-2 border">
+                Xin chào! Tôi là trợ lý ảo của <strong>FCLO Menswear</strong>. Bạn cần tư vấn chọn Size, đổi trả hay tìm sản phẩm nào ạ?
+            </div>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill" style="font-size: 0.72rem;" onclick="sendQuickChat('1m72 65kg mặc size gì')">1m72 65kg mặc size gì?</button>
+                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill" style="font-size: 0.72rem;" onclick="sendQuickChat('Sản phẩm giảm giá')">Đang giảm giá</button>
+                <button type="button" class="btn btn-outline-dark btn-sm rounded-pill" style="font-size: 0.72rem;" onclick="sendQuickChat('Kiểm tra đơn hàng')">Đơn hàng của tôi</button>
+            </div>
+        </div>
+        <div class="card-footer bg-white p-2 border-top">
+            <form onsubmit="handleFcloChat(event)" class="d-flex gap-2 m-0">
+                <input type="text" id="fcloChatInput" class="form-control form-control-sm rounded-pill" placeholder="Nhập câu hỏi..." autocomplete="off">
+                <button type="submit" class="btn btn-warning btn-sm rounded-circle px-2 fw-bold"><i class="fa-solid fa-paper-plane"></i></button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const fcloChatKey = 'fcloChatHistory_<%= typeof user !== "undefined" && user ? user.maNguoiDung : "guest" %>';
+    function toggleFcloChat() {
+        const box = document.getElementById('fcloChatBox');
+        box.classList.toggle('d-none');
+        sessionStorage.setItem('fcloChatOpen', !box.classList.contains('d-none') ? '1' : '0');
+    }
+    function appendChatMsg(html, isUser, save = true) {
+        const box = document.getElementById('fcloChatMessages');
+        const div = document.createElement('div');
+        div.className = isUser ? 'text-end mb-2' : 'mb-2';
+        div.innerHTML = isUser
+            ? `<span class="d-inline-block bg-dark text-white px-3 py-2 rounded-3 shadow-sm text-start">${html}</span>`
+            : `<div class="bg-white p-2 rounded-3 shadow-sm border">${html}</div>`;
+        box.appendChild(div);
+        box.scrollTop = box.scrollHeight;
+        if (save) {
+            const history = JSON.parse(localStorage.getItem(fcloChatKey) || '[]');
+            history.push({ html, isUser });
+            if (history.length > 50) history.shift();
+            localStorage.setItem(fcloChatKey, JSON.stringify(history));
+        }
+    }
+    // Khôi phục lịch sử chat lâu dài theo từng tài khoản
+    (function restoreFcloChat() {
+        const history = JSON.parse(localStorage.getItem(fcloChatKey) || '[]');
+        history.forEach(item => appendChatMsg(item.html, item.isUser, false));
+        if (sessionStorage.getItem('fcloChatOpen') === '1') {
+            document.getElementById('fcloChatBox').classList.remove('d-none');
+        }
+    })();
+    function sendQuickChat(text) {
+        document.getElementById('fcloChatInput').value = text;
+        handleFcloChat(new Event('submit'));
+    }
+    async function handleFcloChat(e) {
+        e.preventDefault();
+        const inp = document.getElementById('fcloChatInput');
+        const msg = (inp.value || '').trim();
+        if (!msg) return;
+        appendChatMsg(msg, true);
+        inp.value = '';
+
+        try {
+            const res = await fetch('/api/chatbot', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: msg })
+            });
+            const data = await res.json();
+            let html = data.reply || '';
+            if (data.products && data.products.length > 0) {
+                html += '<div class="mt-2 d-flex flex-column gap-2">';
+                data.products.forEach(p => {
+                    const gGoc = p.minGia || 0;
+                    const gGiam = p.phanTramGiam > 0 ? Math.round(gGoc * (100 - p.phanTramGiam) / 100) : gGoc;
+                    html += `<a href="/product/${p.maSanPham}" class="d-flex align-items-center gap-2 p-1 rounded border bg-light text-decoration-none text-dark">
+                        <img src="${p.hinhAnhChinh || '/images/default.jpg'}" style="width:42px;height:42px;object-fit:cover;" class="rounded">
+                        <div class="overflow-hidden">
+                            <div class="fw-bold text-truncate" style="font-size:0.78rem;">${p.tenSanPham}</div>
+                            <div class="text-danger fw-bold" style="font-size:0.75rem;">${new Intl.NumberFormat('vi-VN').format(gGiam)}đ ${p.phanTramGiam > 0 ? `<span class="badge bg-warning text-dark">-${p.phanTramGiam}%</span>` : ''}</div>
+                        </div>
+                    </a>`;
+                });
+                html += '</div>';
+            }
+            appendChatMsg(html, false);
+        } catch (err) {
+            appendChatMsg('Lỗi kết nối máy chủ!', false);
+        }
+    }
+</script>
+
 <!-- Bootstrap 5 Bundle JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <!-- Custom JS -->

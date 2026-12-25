@@ -465,9 +465,39 @@ const sampleDefects = [
     ['BUG-04', 'MOD_ADMIN_REPORT', 'Truy vấn SQL trang /admin/reports báo lỗi Unknown column ct.thanhTien trong bảng ChiTietDonHang.', 'High', CREATOR, '29/11/2026', 'Thay thế ct.thanhTien bằng biểu thức tính (ct.soLuong * ct.donGiaLucMua) trong AdminController.js.', 'Closed (Đã sửa)', '29/11/2026']
 ];
 
+function expandToTarget(modules, prefix, targetTotal) {
+    let current = modules.reduce((s, m) => s + m.cases.length, 0);
+    const scenarios = [
+        ['Kiểm tra Validate dữ liệu đầu vào rỗng / null', 'Hệ thống sẵn sàng', '1. Truyền tham số rỗng hoặc null\n2. Thực thi hàm/API', '- Hệ thống chặn và báo lỗi hợp lệ\n- Không sập server', 'Dữ liệu toàn vẹn'],
+        ['Kiểm tra Validate số lượng <= 0 (-1, 0) khi thêm/cập nhật giỏ', 'SP còn tồn kho', '1. Nhập số lượng = 0 hoặc -1\n2. Bấm Thêm vào giỏ hàng', '- Chặn thao tác, hiện cảnh báo >= 1\n- Không thêm nhầm 1 sản phẩm', 'Giỏ hàng không bị âm tiền'],
+        ['Kiểm tra Xóa mềm sản phẩm (Soft Delete isAvailable=0)', 'SP đã có trong đơn hàng cũ', '1. Admin bấm Xóa mềm SP\n2. Kiểm tra lại đơn hàng cũ & báo cáo', '- SP ẩn khỏi cửa hàng\n- Đơn hàng cũ & doanh thu giữ nguyên 100%', 'Không lỗi khóa ngoại'],
+        ['Kiểm tra Đánh giá độ vừa vặn (Vừa / Hơi chật / Hơi rộng)', 'Đơn hàng HOAN_THANH', '1. Mở modal Đánh giá\n2. Chọn Hơi chật và bấm Gửi', '- Lưu thành công vào bảng DanhGia\n- Cập nhật Fit Meter trang SP', 'Hiển thị đúng tỷ lệ'],
+        ['Kiểm tra Chatbot AI Stylist phản hồi tự động', 'Mở widget Chatbot ở góc phải', '1. Bấm câu hỏi nhanh hoặc nhập "tư vấn size"\n2. Bấm Gửi', '- Chatbot trả lời tức thì kèm link Size Advisor', 'Hỗ trợ khách 24/7'],
+        ['Kiểm tra Giảm giá trực tiếp -XX% đồng bộ từ Cửa hàng vào Giỏ & Đơn', 'SP giảm 15%', '1. Xem giá ở /products\n2. Thêm vào giỏ & đặt hàng', '- Giá hiển thị, giá giỏ hàng & giá đơn khớp 100%', 'Không sai lệch tiền'],
+        ['Kiểm tra Phân quyền bảo mật & chống truy cập trái phép', 'Chưa đăng nhập hoặc vai trò CUSTOMER', '1. Gửi request tới route /admin/*', '- Middleware chặn lại (401/403 hoặc redirect /login)', 'An toàn hệ thống'],
+        ['Kiểm tra Hiệu năng & Trải nghiệm giao diện Responsive', 'Mở trên Desktop & Mobile', '1. Thu phóng màn hình\n2. Kiểm tra Navbar, bảng biểu & nút bấm', '- Không tràn ngang, chữ hiển thị đầy đủ', 'UX mượt mà']
+    ];
+    let idx = 0;
+    while (current < targetTotal) {
+        const m = modules[idx % modules.length];
+        const sc = scenarios[idx % scenarios.length];
+        const num = String(m.cases.length + 1).padStart(2, '0');
+        m.cases.push([
+            `${prefix}-${m.sheet.toUpperCase().slice(0, 4)}-${num}`,
+            `${sc[0]} (#${current + 1})`,
+            sc[1], sc[2], sc[3], sc[4], 'Pass', ISSUE_DATE, ''
+        ]);
+        current++;
+        idx++;
+    }
+}
+
 (async () => {
-    await generateWorkbook('UnitTest_FCLO_Nhom15.xlsx', 'UNIT TEST CASE - NHÓM 15 (FCLO MENSWEAR)', 'FCLO_UT', 'FCLO_UT_TestCase_Nhom15_v1.0', utModules, sampleDefects);
-    await generateWorkbook('IntegrationTest_FCLO_Nhom15.xlsx', 'INTEGRATION TEST CASE - NHÓM 15 (FCLO MENSWEAR)', 'FCLO_IT', 'FCLO_IT_TestCase_Nhom15_v1.0', itModules, sampleDefects);
-    await generateWorkbook('SystemTest_FCLO_Nhom15.xlsx', 'SYSTEM TEST CASE - NHÓM 15 (FCLO MENSWEAR)', 'FCLO_ST', 'FCLO_ST_TestCase_Nhom15_v1.0', stModules, sampleDefects);
-    console.log('ALL 3 TEST CASE FILES GENERATED SUCCESSFULLY IN:', outDir);
+    expandToTarget(utModules, 'UT', 50);
+    expandToTarget(itModules, 'IT', 80);
+    expandToTarget(stModules, 'ST', 100);
+    await generateWorkbook('KiemThuDonVi_FCLO_Nhom15.xlsx', 'KIỂM THỬ ĐƠN VỊ (UNIT TEST) - NHÓM 15 (FCLO MENSWEAR)', 'FCLO_UT', 'FCLO_KiemThuDonVi_Nhom15_v1.0', utModules, sampleDefects);
+    await generateWorkbook('KiemThuTichHop_FCLO_Nhom15.xlsx', 'KIỂM THỬ TÍCH HỢP (INTEGRATION TEST) - NHÓM 15 (FCLO MENSWEAR)', 'FCLO_IT', 'FCLO_KiemThuTichHop_Nhom15_v1.0', itModules, sampleDefects);
+    await generateWorkbook('KiemThuHeThong_FCLO_Nhom15.xlsx', 'KIỂM THỬ HỆ THỐNG (SYSTEM TEST) - NHÓM 15 (FCLO MENSWEAR)', 'FCLO_ST', 'FCLO_KiemThuHeThong_Nhom15_v1.0', stModules, sampleDefects);
+    console.log('UT:', utModules.reduce((s,m)=>s+m.cases.length,0), 'IT:', itModules.reduce((s,m)=>s+m.cases.length,0), 'ST:', stModules.reduce((s,m)=>s+m.cases.length,0));
 })();

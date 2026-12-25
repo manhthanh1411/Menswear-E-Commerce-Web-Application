@@ -1,0 +1,76 @@
+<%- include('header') %>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="fa-solid fa-comment-dots text-primary me-2"></i>PHẢN HỒI ĐÁNH GIÁ KHÁCH HÀNG</h3>
+        <p class="text-muted small mb-0">Nhân viên & Quản trị viên xem nhận xét, độ vừa vặn size và gửi lời cảm ơn/phản hồi trực tiếp tới khách hàng</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-4">
+    <div class="mb-3" style="max-width: 360px;">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+            <input type="search" class="form-control" placeholder="Tìm tên sản phẩm, khách hàng, nội dung..." oninput="filterAdminTable(this)">
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light small text-uppercase">
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Khách hàng</th>
+                    <th>Đánh giá & Size Fit</th>
+                    <th>Nội dung nhận xét</th>
+                    <th style="width: 320px;">Phản hồi của Cửa hàng</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (reviews.length === 0) { %>
+                    <tr><td colspan="5" class="text-center py-4 text-muted">Chưa có đánh giá nào từ khách hàng.</td></tr>
+                <% } %>
+                <% reviews.forEach(r => { %>
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="<%= r.hinhAnhChinh || '/images/default.jpg' %>" class="rounded border object-fit-cover" style="width: 45px; height: 45px;">
+                                <a href="/product/<%= r.maSanPham %>" target="_blank" class="fw-bold text-dark text-decoration-none small"><%= r.tenSanPham %></a>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold small"><%= r.hoTen %></div>
+                            <small class="text-muted"><%= new Date(r.ngayTao).toLocaleDateString('vi-VN') %></small>
+                        </td>
+                        <td>
+                            <div class="text-warning small mb-1">
+                                <% for (let i = 1; i <= 5; i++) { %>
+                                    <i class="fa-solid fa-star <%= i <= r.soSao ? '' : 'text-secondary opacity-25' %>"></i>
+                                <% } %>
+                            </div>
+                            <% if (r.danhGiaSize === 'VUA_VAN') { %>
+                                <span class="badge bg-success-subtle text-success">Vừa vặn</span>
+                            <% } else if (r.danhGiaSize === 'HOI_CHAT') { %>
+                                <span class="badge bg-warning-subtle text-dark">Hơi chật</span>
+                            <% } else { %>
+                                <span class="badge bg-info-subtle text-dark">Hơi rộng</span>
+                            <% } %>
+                        </td>
+                        <td class="small"><%= r.noiDung || '<em class="text-muted">Không có nhận xét chữ</em>' %></td>
+                        <td>
+                            <form action="/admin/reviews/reply" method="POST" class="d-flex gap-2">
+                                <input type="hidden" name="maDanhGia" value="<%= r.maDanhGia %>">
+                                <input type="text" name="phanHoiCuaHang" class="form-control form-control-sm" value="<%= r.phanHoiCuaHang || '' %>" placeholder="Nhập phản hồi cho khách...">
+                                <button type="submit" class="btn btn-dark btn-sm text-nowrap fw-semibold">
+                                    <%= r.phanHoiCuaHang ? 'Sửa' : 'Gửi' %>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<%- include('footer') %>
