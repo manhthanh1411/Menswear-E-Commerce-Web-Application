@@ -46,27 +46,3 @@ Truy cập trình duyệt: **`http://localhost:3000`**
 | 🛒 **Khách hàng (Customer)** | `khachhang@gmail.com` | Tìm kiếm, Lọc phom dáng, Dùng Size Advisor, Giỏ hàng, Đặt hàng VietQR/COD, Yêu cầu đổi size |
 
 ---
-
-## 🌐 HƯỚNG DẪN ĐƯA LÊN VPS (LINUX UBUNTU) TRONG 5 PHÚT
-
-```bash
-# 1. Cập nhật hệ thống và cài đặt Node.js, MySQL, PM2, Nginx
-sudo apt update
-sudo apt install -y nodejs npm mysql-server nginx
-sudo npm install -g pm2
-
-# 2. Upload thư mục SHOP FCLO lên VPS hoặc git clone
-cd /var/www/SHOP_FCLO
-
-# 3. Cài đặt thư viện
-npm install
-
-# 4. Import database vào MySQL trên VPS
-mysql -u root -p fclo_menswear_db < database/fclo_database.sql
-
-# 5. Khởi chạy web chạy ngầm 24/7 với PM2
-pm2 start server.js --name "shop-fclo"
-pm2 save
-pm2 startup
-```
-Website sẽ hoạt động liên tục 24/7 với hiệu năng cực nhẹ, chỉ tốn khoảng ~60MB RAM trên VPS!
